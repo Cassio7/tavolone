@@ -1,3 +1,5 @@
+import { confirm } from '@ui-sdk/react/alert-dialog';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { usePersonDrag } from '../drag';
 import { parsePeopleList, type Action } from '../store';
@@ -11,18 +13,24 @@ interface Props {
 }
 
 export function Sidebar({ state, dispatch, onLocate }: Props) {
-  const [tab, setTab] = useState<'people' | 'menus'>('people');
   return (
     <aside className="sidebar">
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'people'} onClick={() => setTab('people')}>
-          Persone <span className="count">{state.people.length}</span>
-        </button>
-        <button role="tab" aria-selected={tab === 'menus'} onClick={() => setTab('menus')}>
-          Menu <span className="count">{state.menus.length}</span>
-        </button>
-      </div>
-      {tab === 'people' ? <PeopleTab state={state} dispatch={dispatch} onLocate={onLocate} /> : <MenusTab state={state} dispatch={dispatch} />}
+      <Tabs defaultValue="people" render={<div className="sidebar-tabs" />}>
+        <TabsList className="tabs">
+          <TabsTab value="people">
+            Persone <span className="count">{state.people.length}</span>
+          </TabsTab>
+          <TabsTab value="menus">
+            Menu <span className="count">{state.menus.length}</span>
+          </TabsTab>
+        </TabsList>
+        <TabsPanel value="people" className="tab-panel">
+          <PeopleTab state={state} dispatch={dispatch} onLocate={onLocate} />
+        </TabsPanel>
+        <TabsPanel value="menus" className="tab-panel">
+          <MenusTab state={state} dispatch={dispatch} />
+        </TabsPanel>
+      </Tabs>
     </aside>
   );
 }
@@ -228,9 +236,18 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
               className="icon"
               title="Elimina"
               aria-label={`Elimina ${m.name}`}
-              onClick={() => {
+              onClick={async () => {
                 const n = counts.get(m.id) ?? 0;
-                if (!n || confirm(`${n} persone hanno scelto ${m.name}: resteranno senza menu. Eliminare?`)) dispatch({ type: 'removeMenu', id: m.id });
+                if (n) {
+                  const ok = await confirm({
+                    title: `Eliminare ${m.name}?`,
+                    description: `Le persone che hanno scelto questo menu (${n}) resteranno senza menu.`,
+                    confirmLabel: 'Elimina',
+                    cancelLabel: 'Annulla',
+                  });
+                  if (!ok) return;
+                }
+                dispatch({ type: 'removeMenu', id: m.id });
               }}
             >
               ×

@@ -1,3 +1,5 @@
+import { confirm } from '@ui-sdk/react/alert-dialog';
+import { OverlayHost } from '@ui-sdk/react/overlays';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { FloorPlan } from './components/FloorPlan';
 import { Inspector } from './components/Inspector';
@@ -23,6 +25,8 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
+      // Con una finestra di conferma aperta, Esc e ⌘Z non devono agire sulla pianta.
+      if (el?.closest('[role="alertdialog"]')) return;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -56,15 +60,15 @@ export default function App() {
 
   const importJson = async (file: File) => {
     try {
-      replaceAll(parseExport(await file.text()), 'Sostituire tutto con i dati del file?');
+      await replaceAll(parseExport(await file.text()), 'Sostituire tutto con i dati del file?');
     } catch {
       alert('File non valido: serve un .json esportato da Tavolone.');
     }
   };
 
-  const replaceAll = (next: typeof state, question: string) => {
+  const replaceAll = async (next: typeof state, title: string, confirmLabel = 'Sostituisci') => {
     if (state.people.length || state.tables.length) {
-      if (!confirm(question)) return;
+      if (!(await confirm({ title, confirmLabel, cancelLabel: 'Annulla' }))) return;
     }
     dispatch({ type: 'load', state: next });
     setSelection(null);
@@ -115,7 +119,7 @@ export default function App() {
             <button className="btn ghost" onClick={() => replaceAll(sampleState(), 'Sostituire tutto con i dati di esempio?')}>
               Esempio
             </button>
-            <button className="btn ghost" onClick={() => replaceAll(emptyState(), 'Cancellare persone, menu e tavoli?')}>
+            <button className="btn ghost" onClick={() => replaceAll(emptyState(), 'Cancellare persone, menu e tavoli?', 'Svuota')}>
               Svuota
             </button>
           </div>
@@ -129,6 +133,7 @@ export default function App() {
         <FloorPlan state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
         <Inspector state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
       </div>
+      <OverlayHost />
     </PersonDragProvider>
   );
 }

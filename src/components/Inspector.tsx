@@ -1,3 +1,5 @@
+import { confirm } from '@ui-sdk/react/alert-dialog';
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
 import { VariantInput } from './Sidebar';
@@ -79,14 +81,10 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
 
       <div className="field">
         <span>Forma</span>
-        <div className="segmented">
-          <button aria-pressed={t.shape === 'round'} onClick={() => update({ shape: 'round' })}>
-            Tondo
-          </button>
-          <button aria-pressed={t.shape === 'rect'} onClick={() => update({ shape: 'rect' })}>
-            Rettangolare
-          </button>
-        </div>
+        <SegmentedControl<Table['shape']> className="segmented" aria-label="Forma" value={t.shape} onValueChange={(shape) => shape && update({ shape })}>
+          <SegmentedControlItem value="round">Tondo</SegmentedControlItem>
+          <SegmentedControlItem value="rect">Rettangolare</SegmentedControlItem>
+        </SegmentedControl>
       </div>
       <div className="field">
         <span>Posti</span>
@@ -108,11 +106,18 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
         )}
         <button
           className="btn danger"
-          onClick={() => {
-            if (!seated || confirm(`Eliminare ${t.name}? Le ${seated} persone sedute torneranno da sistemare.`)) {
-              dispatch({ type: 'removeTable', id: t.id });
-              setSelection(null);
+          onClick={async () => {
+            if (seated) {
+              const ok = await confirm({
+                title: `Eliminare ${t.name}?`,
+                description: `Le persone sedute (${seated}) torneranno da sistemare.`,
+                confirmLabel: 'Elimina',
+                cancelLabel: 'Annulla',
+              });
+              if (!ok) return;
             }
+            dispatch({ type: 'removeTable', id: t.id });
+            setSelection(null);
           }}
         >
           Elimina tavolo

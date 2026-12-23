@@ -298,6 +298,13 @@ h3 {
   border-bottom-color: var(--accent);
 }
 
+.sidebar-tabs,
+.tab-panel:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .people-tab,
 .menus-tab {
   padding: 12px 14px 24px;
@@ -721,6 +728,50 @@ h3 {
   white-space: nowrap;
 }
 
+/* ---------- Finestre di conferma ---------- */
+
+[data-slot='alert-dialog-content'] {
+  width: min(360px, calc(100vw - 32px));
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  margin: auto;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+[data-slot='alert-dialog-content']::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+[data-slot='alert-dialog-title'] {
+  font-size: 16px;
+}
+[data-slot='alert-dialog-description'] {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+[data-slot='alert-dialog-content'] > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 18px;
+}
+[data-slot='alert-dialog-close'] {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+[data-slot='alert-dialog-close']:last-child {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 /* ---------- Inspector ---------- */
 
 .panel {
@@ -771,7 +822,7 @@ h3 {
   background: var(--surface);
   padding: 6px 10px;
 }
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-text);
   font-weight: 600;

@@ -49,6 +49,13 @@ export type Action =
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const clampSeats = (n: number) => Math.min(MAX_SEATS, Math.max(1, Math.round(n) || 1));
+
+/** Numero di posti scritto a mano; se il testo non è un numero resta quello attuale. */
+export function parseSeats(text: string, current: number): number {
+  const n = Number(text);
+  return text.trim() && Number.isFinite(n) ? clampSeats(n) : current;
+}
+
 const totalSeats = (tables: Table[]) => tables.reduce((n, t) => n + t.seats, 0);
 
 function nextColor(menus: Menu[]): string {

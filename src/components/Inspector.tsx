@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { MAX_SEATS, type Action } from '../store';
+import { MAX_SEATS, parseSeats, type Action } from '../store';
 import { VariantInput } from './Sidebar';
 import { countMenus, formatVariants, menuColorOf, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
 import type { Selection, State, Table } from '../types';
@@ -27,6 +27,35 @@ export function MenuChips({ counts }: { counts: MenuCount[] }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * Applica il numero solo con Invio o uscendo dal campo: scrivendo "12" il tavolo
+ * passerebbe altrimenti da 1 posto, facendo alzare chi è seduto.
+ */
+function SeatsInput({ value, onCommit }: { value: number; onCommit: (seats: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const seats = parseSeats(draft, value);
+    setDraft(null);
+    if (seats !== value) onCommit(seats);
+  };
+  return (
+    <input
+      type="number"
+      min={1}
+      max={MAX_SEATS}
+      value={draft ?? value}
+      aria-label="Numero di posti"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit();
+        else if (e.key === 'Escape') setDraft(null);
+      }}
+    />
   );
 }
 
@@ -65,7 +94,7 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
           <button onClick={() => update({ seats: t.seats - 1 })} disabled={t.seats <= 1} aria-label="Meno posti">
             −
           </button>
-          <input type="number" min={1} max={MAX_SEATS} value={t.seats} onChange={(e) => update({ seats: Number(e.target.value) || 1 })} />
+          <SeatsInput key={t.id} value={t.seats} onCommit={(seats) => update({ seats })} />
           <button onClick={() => update({ seats: t.seats + 1 })} disabled={t.seats >= MAX_SEATS} aria-label="Più posti">
             +
           </button>

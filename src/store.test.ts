@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { roomFor, seatPositions, tableGeometry } from './geometry';
-import { emptyState, historyReducer, initHistory, normalize, parsePeopleList, reducer, uid } from './store';
+import { MAX_SEATS, emptyState, historyReducer, initHistory, normalize, parsePeopleList, parseSeats, reducer, uid } from './store';
 import { formatCounts, seatingCsv, tableMenuCounts } from './summary';
 import type { State } from './types';
 
@@ -65,6 +65,14 @@ describe('sedie', () => {
     s = reducer(s, { type: 'assign', personId: ids.Fabio, tableId: t1, seat: 3 });
     s = reducer(s, { type: 'updateTable', id: t1, patch: { seats: 2 } });
     expect(s.seating[t1]).toEqual([ids.Fabio, ids.Io]);
+  });
+
+  it('legge i posti scritti a mano e ignora un campo vuoto o non valido', () => {
+    expect(parseSeats('12', 10)).toBe(12);
+    expect(parseSeats('', 10)).toBe(10);
+    expect(parseSeats('abc', 10)).toBe(10);
+    expect(parseSeats('0', 10)).toBe(1);
+    expect(parseSeats('999', 10)).toBe(MAX_SEATS);
   });
 
   it('riempie un tavolo con chi è da sistemare', () => {

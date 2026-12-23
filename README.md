@@ -23,3 +23,7 @@ I dati restano nel browser (localStorage). Con **Esporta / Importa** salvi e ria
 
 La sala si dimensiona da sola (~1,8 m² a posto) e si allarga se sposti i tavoli oltre il bordo.
 Rotella o pinch per lo zoom, trascina lo sfondo per muoverti, ⌘Z / ⇧⌘Z per annullare e ripetere.
+
+## Licenza
+
+[MIT](LICENSE)

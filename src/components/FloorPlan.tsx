@@ -41,6 +41,14 @@ function shortName(name: string): string {
 
 const fmtMeters = (cm: number) => (cm / 100).toLocaleString('it-IT', { maximumFractionDigits: 1 });
 
+function replacedInBulk(before: Table[], after: Table[]): boolean {
+  if (before === after) return false;
+  const ids = new Set(before.map((t) => t.id));
+  const kept = after.filter((t) => ids.has(t.id)).length;
+  const changed = before.length + after.length - 2 * kept;
+  return changed > 1 || (changed === 1 && kept === 0);
+}
+
 export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -79,14 +87,15 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
     });
   }, [size, room]);
 
-  // Adatta la vista la prima volta che conosciamo le dimensioni.
-  const fitted = useRef(false);
+  // Adatta la vista all'avvio e quando i tavoli cambiano in blocco (esempio, importazione,
+  // svuotamento e i relativi annulla/ripeti); non quando se ne aggiunge o toglie uno solo.
+  const fittedTables = useRef<Table[] | null>(null);
   useEffect(() => {
-    if (!fitted.current && size.w > 0) {
-      fitted.current = true;
-      fit();
-    }
-  }, [size, fit]);
+    if (!size.w || !size.h) return;
+    const before = fittedTables.current;
+    fittedTables.current = state.tables;
+    if (!before || replacedInBulk(before, state.tables)) fit();
+  }, [size, state.tables, fit]);
 
   const zoomAt = useCallback((factor: number, px: number, py: number) => {
     const v = viewRef.current;

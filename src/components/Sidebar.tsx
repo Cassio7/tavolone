@@ -1,10 +1,12 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
+import { Popover, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { usePersonDrag } from '../drag';
 import { parsePeopleList, type Action } from '../store';
-import { menuColorOf, NO_MENU_COLOR, seatMap } from '../summary';
+import { menuColorOf, menuNameOf, NO_MENU_COLOR, seatMap } from '../summary';
 import type { Person, SeatRef, State } from '../types';
+import { MenuSelect, PersonCard } from './PersonCard';
 
 interface Props {
   state: State;
@@ -35,31 +37,20 @@ export function Sidebar({ state, dispatch, onLocate }: Props) {
   );
 }
 
-function MenuSelect({ state, value, onChange, className }: { state: State; value: string | null; onChange: (id: string | null) => void; className?: string }) {
-  return (
-    <select className={className ?? 'menu-sel'} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} aria-label="Menu">
-      <option value="">— menu —</option>
-      {state.menus.map((m) => (
-        <option key={m.id} value={m.id}>
-          {m.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function PeopleTab({ state, dispatch, onLocate }: Props) {
   const [name, setName] = useState('');
   const [menuId, setMenuId] = useState<string | null>(null);
   const [bulk, setBulk] = useState('');
   const [query, setQuery] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { drag } = usePersonDrag();
 
   const seats = useMemo(() => seatMap(state), [state]);
   const tableIndex = useMemo(() => new Map(state.tables.map((t, i) => [t.id, { t, i }])), [state.tables]);
 
   const q = query.trim().toLowerCase();
-  const visible = q ? state.people.filter((p) => p.name.toLowerCase().includes(q)) : state.people;
+  // Chi si sta modificando resta in lista anche se il nuovo nome non corrisponde più alla ricerca.
+  const visible = q ? state.people.filter((p) => p.id === editingId || p.name.toLowerCase().includes(q)) : state.people;
   const waiting = visible.filter((p) => !seats.has(p.id));
   const seated = visible
     .filter((p) => seats.has(p.id))
@@ -89,7 +80,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
   return (
     <div className={'people-tab' + (dropActive ? ' drop-ready' : '') + (drag?.over === 'unassign' ? ' drop-over' : '')} data-drop="unassign">
       <form className="add-row" onSubmit={addOne}>
-        <input placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova persona" />
+        <input name="new-person" autoComplete="off" placeholder="Nome…" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova persona" />
         <MenuSelect state={state} value={menuId} onChange={setMenuId} />
         <button className="btn primary" type="submit" disabled={!name.trim()}>
           Aggiungi
@@ -126,7 +117,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
       </details>
 
       {state.people.length > 8 && (
-        <input className="search" type="search" placeholder="Cerca…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="search" type="search" name="search" autoComplete="off" aria-label="Cerca una persona" placeholder="Cerca…" value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
 
       {dropActive && <div className="drop-hint">Rilascia qui per togliere dal tavolo</div>}
@@ -138,7 +129,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
         {waiting.length ? (
           <ul className="people-list">
             {waiting.map((p) => (
-              <PersonRow key={p.id} person={p} state={state} dispatch={dispatch} />
+              <PersonRow key={p.id} person={p} state={state} dispatch={dispatch} onEditingChange={setEditingId} />
             ))}
           </ul>
         ) : (
@@ -157,9 +148,9 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
               const seat = seats.get(p.id)!;
               const table = tableIndex.get(seat.tableId)?.t;
               return (
-                <PersonRow key={p.id} person={p} state={state} dispatch={dispatch}>
-                  <button className="loc" onClick={() => onLocate(seat)} title="Mostra sulla pianta">
-                    {table?.name} · posto {seat.seat + 1}
+                <PersonRow key={p.id} person={p} state={state} dispatch={dispatch} onEditingChange={setEditingId}>
+                  <button className="loc" onClick={() => onLocate(seat)} title={`Mostra ${table?.name}, posto ${seat.seat + 1} sulla pianta`}>
+                    <span>{table?.name}</span> · {seat.seat + 1}
                   </button>
                 </PersonRow>
               );
@@ -171,12 +162,22 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
   );
 }
 
-function PersonRow({ person, state, dispatch, children }: { person: Person; state: State; dispatch: (a: Action) => void; children?: ReactNode }) {
+interface PersonRowProps {
+  person: Person;
+  state: State;
+  dispatch: (a: Action) => void;
+  onEditingChange: (id: string | null) => void;
+  children?: ReactNode;
+}
+
+function PersonRow({ person, state, dispatch, onEditingChange, children }: PersonRowProps) {
   const { drag, startDrag } = usePersonDrag();
+  const menuName = menuNameOf(state, person);
   return (
     <li className={'person' + (drag?.personId === person.id ? ' lifted' : '')}>
       <span
         className="grip"
+        aria-hidden="true"
         title="Trascina su una sedia"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -186,22 +187,17 @@ function PersonRow({ person, state, dispatch, children }: { person: Person; stat
       >
         ⠿
       </span>
-      <span className="dot" style={{ background: menuColorOf(state, person) }} />
-      <div className="person-main">
-        <input className="name" value={person.name} onChange={(e) => dispatch({ type: 'updatePerson', id: person.id, patch: { name: e.target.value } })} aria-label="Nome" />
-        {children}
-      </div>
-      <MenuSelect state={state} value={person.menuId} onChange={(menuId) => dispatch({ type: 'updatePerson', id: person.id, patch: { menuId } })} />
-      <VariantInput value={person.variant} onChange={(variant) => dispatch({ type: 'updatePerson', id: person.id, patch: { variant } })} />
-      <button className="icon" onClick={() => dispatch({ type: 'removePerson', id: person.id })} aria-label={`Elimina ${person.name}`} title="Elimina">
-        ×
-      </button>
+      <Popover onOpenChange={(open) => onEditingChange(open ? person.id : null)}>
+        <PopoverTrigger className="person-open" title={menuName}>
+          <span className="dot" style={{ background: menuColorOf(state, person) }} />
+          <span className="person-name">{person.name || 'Senza nome'}</span>
+          <span className="sr-only">, {menuName}</span>
+        </PopoverTrigger>
+        <PersonCard person={person} state={state} dispatch={dispatch} side="right" removable />
+      </Popover>
+      {children}
     </li>
   );
-}
-
-export function VariantInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <input className="variant" list="variant-options" placeholder="variante" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Variante" />;
 }
 
 function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {

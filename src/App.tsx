@@ -1,6 +1,8 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
 import { OverlayHost } from '@ui-sdk/react/overlays';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { DotsIcon } from './components/DotsIcon';
 import { FloorPlan } from './components/FloorPlan';
 import { Inspector } from './components/Inspector';
 import { Sidebar } from './components/Sidebar';
@@ -24,9 +26,11 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Già gestito da altri, es. Esc che chiude il menu ⋯.
+      if (e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
-      // Con una finestra di conferma aperta, Esc e ⌘Z non devono agire sulla pianta.
-      if (el?.closest('[role="alertdialog"]')) return;
+      // Con una conferma, un menu o una scheda aperti, Esc e ⌘Z non devono agire sulla pianta.
+      if (el?.closest('[role="alertdialog"], [role="menu"], [role="dialog"]')) return;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -89,22 +93,40 @@ export default function App() {
             Tavolone
           </h1>
           <div className="topbar-actions">
-            <button className="btn ghost" onClick={() => dispatchHistory({ type: 'undo' })} disabled={!history.past.length} title="Annulla (⌘Z)">
-              ↶ Annulla
+            <button className="icon-btn" onClick={() => dispatchHistory({ type: 'undo' })} disabled={!history.past.length} aria-label="Annulla" title="Annulla (⌘Z)">
+              <svg viewBox="0 0 16 16" className="ico" aria-hidden="true">
+                <path d="M5.5 2.5 2.5 5.5l3 3M2.5 5.5h7a4 4 0 0 1 0 8h-3" />
+              </svg>
             </button>
-            <button className="btn ghost" onClick={() => dispatchHistory({ type: 'redo' })} disabled={!history.future.length} title="Ripeti (⇧⌘Z)">
-              ↷ Ripeti
+            <button className="icon-btn" onClick={() => dispatchHistory({ type: 'redo' })} disabled={!history.future.length} aria-label="Ripeti" title="Ripeti (⇧⌘Z)">
+              <svg viewBox="0 0 16 16" className="ico" aria-hidden="true">
+                <path d="m10.5 2.5 3 3-3 3M13.5 5.5h-7a4 4 0 0 0 0 8h3" />
+              </svg>
             </button>
-            <span className="sep" />
-            <button className="btn ghost" onClick={exportJson} title="Salva tutto in un file .json da riaprire con Importa">
-              Esporta
-            </button>
-            <button className="btn ghost" onClick={exportCsv} disabled={!state.people.length} title="Elenco delle persone tavolo per tavolo, per Excel o Fogli Google">
-              Esporta CSV
-            </button>
-            <button className="btn ghost" onClick={() => fileRef.current?.click()}>
-              Importa
-            </button>
+            <Menu>
+              <MenuTrigger className="icon-btn" aria-label="Altre azioni" title="Altre azioni">
+                <DotsIcon />
+              </MenuTrigger>
+              <MenuContent className="menu-popup" align="end" sideOffset={6}>
+                <MenuItem value="export" onSelect={exportJson}>
+                  Esporta
+                </MenuItem>
+                <MenuItem value="export-csv" onSelect={exportCsv} disabled={!state.people.length}>
+                  Esporta CSV
+                </MenuItem>
+                <MenuItem value="import" onSelect={() => fileRef.current?.click()}>
+                  Importa…
+                </MenuItem>
+                <MenuSeparator />
+                {/* Senza void il menu resterebbe aperto ad aspettare la risposta alla conferma. */}
+                <MenuItem value="sample" onSelect={() => void replaceAll(sampleState(), 'Sostituire tutto con i dati di esempio?')}>
+                  Carica esempio
+                </MenuItem>
+                <MenuItem value="clear" destructive onSelect={() => void replaceAll(emptyState(), 'Cancellare persone, menu e tavoli?', 'Svuota')}>
+                  Svuota tutto
+                </MenuItem>
+              </MenuContent>
+            </Menu>
             <input
               ref={fileRef}
               type="file"
@@ -116,12 +138,6 @@ export default function App() {
                 e.target.value = '';
               }}
             />
-            <button className="btn ghost" onClick={() => replaceAll(sampleState(), 'Sostituire tutto con i dati di esempio?')}>
-              Esempio
-            </button>
-            <button className="btn ghost" onClick={() => replaceAll(emptyState(), 'Cancellare persone, menu e tavoli?', 'Svuota')}>
-              Svuota
-            </button>
           </div>
         </header>
         <datalist id="variant-options">

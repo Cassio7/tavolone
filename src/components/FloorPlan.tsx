@@ -268,6 +268,7 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
             <button onClick={() => setNewSeats((n) => Math.max(1, n - 1))} aria-label="Meno posti">−</button>
             <input
               type="number"
+              aria-label="Posti del nuovo tavolo"
               min={1}
               max={MAX_SEATS}
               value={newSeats}

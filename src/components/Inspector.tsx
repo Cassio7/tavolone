@@ -1,10 +1,12 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
-import { VariantInput } from './Sidebar';
-import { countMenus, formatVariants, menuColorOf, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
+import { countMenus, formatVariants, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
 import type { Selection, State, Table } from '../types';
+import { DotsIcon } from './DotsIcon';
+import { SeatRow, type SeatOptionGroup } from './SeatRow';
 
 interface Props {
   state: State;
@@ -67,17 +69,63 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
   const occ = state.seating[t.id] ?? [];
   const counts = tableMenuCounts(state, t.id);
   const waiting = unseatedPeople(state);
-  const others = state.people.filter((p) => seats.has(p.id) && seats.get(p.id)!.tableId !== t.id);
-  const here = state.people.filter((p) => seats.get(p.id)?.tableId === t.id);
+  const seatedPeople = state.people.filter((p) => seats.has(p.id));
+  const groups: SeatOptionGroup[] = [
+    { label: 'Da sistemare', options: waiting.map((person) => ({ person })) },
+    {
+      label: 'Scambia con questo tavolo',
+      options: seatedPeople.filter((p) => seats.get(p.id)!.tableId === t.id).map((person) => ({ person, place: `posto ${seats.get(person.id)!.seat + 1}` })),
+    },
+    {
+      label: 'Sposta da un altro tavolo',
+      options: seatedPeople.filter((p) => seats.get(p.id)!.tableId !== t.id).map((person) => ({ person, place: tableNames.get(seats.get(person.id)!.tableId) })),
+    },
+  ];
   const seated = occ.filter(Boolean).length;
   const update = (patch: Partial<Pick<Table, 'name' | 'shape' | 'seats' | 'rotation'>>) => dispatch({ type: 'updateTable', id: t.id, patch });
+
+  const remove = async () => {
+    if (seated) {
+      const ok = await confirm({
+        title: `Eliminare ${t.name}?`,
+        description: `Le persone sedute (${seated}) torneranno da sistemare.`,
+        confirmLabel: 'Elimina',
+        cancelLabel: 'Annulla',
+      });
+      if (!ok) return;
+    }
+    dispatch({ type: 'removeTable', id: t.id });
+    setSelection(null);
+  };
 
   return (
     <div className="panel">
       <button className="back" onClick={() => setSelection(null)}>
         ← Riepilogo
       </button>
-      <input className="title-input" value={t.name} onChange={(e) => update({ name: e.target.value })} aria-label="Nome tavolo" />
+      <div className="title-row">
+        <input className="title-input" name="table-name" autoComplete="off" value={t.name} onChange={(e) => update({ name: e.target.value })} aria-label="Nome tavolo" />
+        <Menu>
+          <MenuTrigger className="icon-btn" aria-label="Azioni sul tavolo" title="Azioni sul tavolo">
+            <DotsIcon />
+          </MenuTrigger>
+          <MenuContent className="menu-popup" align="end" sideOffset={6}>
+            {t.shape === 'rect' && (
+              <MenuItem value="rotate" onSelect={() => update({ rotation: t.rotation + 90 })}>
+                Ruota 90°
+              </MenuItem>
+            )}
+            <MenuItem value="clear" disabled={!seated} onSelect={() => dispatch({ type: 'clearTable', tableId: t.id })}>
+              Libera tutte le sedie
+            </MenuItem>
+            <MenuSeparator />
+            {/* Senza void il menu resterebbe aperto ad aspettare la risposta alla conferma. */}
+            <MenuItem value="remove" destructive onSelect={() => void remove()}>
+              Elimina tavolo
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      </div>
 
       <div className="field">
         <span>Forma</span>
@@ -98,120 +146,38 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
           </button>
         </div>
       </div>
-      <div className="actions">
-        {t.shape === 'rect' && (
-          <button className="btn" onClick={() => update({ rotation: t.rotation + 90 })}>
-            Ruota 90°
-          </button>
-        )}
-        <button
-          className="btn danger"
-          onClick={async () => {
-            if (seated) {
-              const ok = await confirm({
-                title: `Eliminare ${t.name}?`,
-                description: `Le persone sedute (${seated}) torneranno da sistemare.`,
-                confirmLabel: 'Elimina',
-                cancelLabel: 'Annulla',
-              });
-              if (!ok) return;
-            }
-            dispatch({ type: 'removeTable', id: t.id });
-            setSelection(null);
-          }}
-        >
-          Elimina tavolo
-        </button>
-      </div>
 
       <h3>Menu al tavolo</h3>
-      <div className="menu-summary">
-        <MenuChips counts={counts} />
-        <span className="hint">
-          {seated}/{t.seats} seduti
-        </span>
-      </div>
+      <MenuChips counts={counts} />
 
-      <h3>Sedie</h3>
+      <h3>
+        Sedie{' '}
+        <span className="count">
+          {seated}/{t.seats}
+        </span>
+      </h3>
       <ol className="seat-list">
-        {occ.map((pid, i) => {
-          const person = pid ? state.people.find((p) => p.id === pid) : undefined;
-          return (
-            <li key={i} className={selection?.seat === i ? 'sel' : ''} onClick={() => setSelection({ tableId: t.id, seat: i })}>
-              <span className="seat-num" style={person ? { background: menuColorOf(state, person), color: '#fff' } : undefined}>
-                {i + 1}
-              </span>
-              <select
-                value={pid ?? ''}
-                aria-label={`Persona al posto ${i + 1}`}
-                onChange={(e) =>
-                  e.target.value
-                    ? dispatch({ type: 'assign', personId: e.target.value, tableId: t.id, seat: i })
-                    : dispatch({ type: 'clearSeat', tableId: t.id, seat: i })
-                }
-              >
-                <option value="">— libero —</option>
-                {person && <option value={person.id}>{person.name}</option>}
-                {waiting.length > 0 && (
-                  <optgroup label="Da sistemare">
-                    {waiting.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {here.length > 1 && (
-                  <optgroup label="Scambia con questo tavolo">
-                    {here
-                      .filter((p) => p.id !== pid)
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} (posto {seats.get(p.id)!.seat + 1})
-                        </option>
-                      ))}
-                  </optgroup>
-                )}
-                {others.length > 0 && (
-                  <optgroup label="Sposta da un altro tavolo">
-                    {others.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({tableNames.get(seats.get(p.id)!.tableId)})
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-              {person && (
-                <div className="seat-menu">
-                <select
-                  className="menu-sel"
-                  value={person.menuId ?? ''}
-                  aria-label={`Menu di ${person.name}`}
-                  onChange={(e) => dispatch({ type: 'updatePerson', id: person.id, patch: { menuId: e.target.value || null } })}
-                >
-                  <option value="">— menu —</option>
-                  {state.menus.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-                <VariantInput value={person.variant} onChange={(variant) => dispatch({ type: 'updatePerson', id: person.id, patch: { variant } })} />
-                </div>
-              )}
-            </li>
-          );
-        })}
+        {occ.map((pid, i) => (
+          <SeatRow
+            key={`${t.id}:${i}`}
+            state={state}
+            dispatch={dispatch}
+            tableId={t.id}
+            seat={i}
+            person={pid ? state.people.find((p) => p.id === pid) : undefined}
+            groups={groups}
+            selected={selection?.seat === i}
+            onSelect={() => setSelection({ tableId: t.id, seat: i })}
+          />
+        ))}
       </ol>
-      <div className="actions">
-        <button className="btn" onClick={() => dispatch({ type: 'fillTable', tableId: t.id })} disabled={!waiting.length || seated === t.seats}>
-          Riempi con chi è da sistemare
-        </button>
-        <button className="btn" onClick={() => dispatch({ type: 'clearTable', tableId: t.id })} disabled={!seated}>
-          Libera tutte le sedie
-        </button>
-      </div>
+      {waiting.length > 0 && seated < t.seats && (
+        <div className="actions">
+          <button className="btn" onClick={() => dispatch({ type: 'fillTable', tableId: t.id })}>
+            Riempi con chi è da sistemare
+          </button>
+        </div>
+      )}
     </div>
   );
 }

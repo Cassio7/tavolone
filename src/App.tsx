@@ -4,7 +4,7 @@ import { Inspector } from './components/Inspector';
 import { Sidebar } from './components/Sidebar';
 import { PersonDragProvider } from './drag';
 import { sampleState } from './sample';
-import { emptyState, historyReducer, initHistory, loadState, normalize, saveState, type Action } from './store';
+import { emptyState, historyReducer, initHistory, loadState, parseExport, saveState, type Action } from './store';
 import { knownVariants, seatingCsv } from './summary';
 import type { Selection } from './types';
 
@@ -56,9 +56,7 @@ export default function App() {
 
   const importJson = async (file: File) => {
     try {
-      const next = normalize(JSON.parse(await file.text()));
-      dispatch({ type: 'load', state: next });
-      setSelection(null);
+      replaceAll(parseExport(await file.text()), 'Sostituire tutto con i dati del file?');
     } catch {
       alert('File non valido: serve un .json esportato da Tavolone.');
     }

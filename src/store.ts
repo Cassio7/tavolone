@@ -307,6 +307,15 @@ export function normalize(raw: unknown): State {
   return { menus, people, tables, seating };
 }
 
+/** Legge un file esportato; lancia un errore se non è un salvataggio di Tavolone. */
+export function parseExport(text: string): State {
+  const raw: unknown = JSON.parse(text);
+  if (!isObj(raw) || ![raw.menus, raw.people, raw.tables].every(Array.isArray) || !isObj(raw.seating)) {
+    throw new Error('Non è un salvataggio di Tavolone');
+  }
+  return normalize(raw);
+}
+
 const STORAGE_KEY = 'tavolone:v1';
 
 export function loadState(): State {

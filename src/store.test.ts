@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { roomFor, seatPositions, tableGeometry } from './geometry';
-import { MAX_SEATS, emptyState, historyReducer, initHistory, normalize, parsePeopleList, parseSeats, reducer, uid } from './store';
+import { MAX_SEATS, emptyState, historyReducer, initHistory, normalize, parseExport, parsePeopleList, parseSeats, reducer, uid } from './store';
 import { formatCounts, seatingCsv, tableMenuCounts } from './summary';
 import type { State } from './types';
 
@@ -138,6 +138,20 @@ describe('storia e caricamento', () => {
     });
     expect(s.people[0].menuId).toBeNull();
     expect(s.seating.t).toEqual(['a', null, null]);
+  });
+});
+
+describe('importazione file', () => {
+  it('rilegge un file esportato', () => {
+    const { s } = setup();
+    expect(parseExport(JSON.stringify(s, null, 2))).toEqual(s);
+    expect(parseExport(JSON.stringify(emptyState()))).toEqual(emptyState());
+  });
+
+  it('rifiuta i file che non sono un salvataggio', () => {
+    for (const text of ['non json', '[]', 'null', '{}', '{"name":"x","version":"1"}', '{"people":[],"tables":[]}']) {
+      expect(() => parseExport(text)).toThrow();
+    }
   });
 });
 

@@ -2,13 +2,13 @@
 
 App per organizzare i tavoli di una cena: persone, menu, tavoli disposti su una pianta vista dall'alto, e il conto dei menu per ogni tavolo ("Tavolo 2: 3 Sushi, 2 Thai").
 
-Serve Node.js 22.13+ (serie 22), 24 o 26+.
+Serve Node.js 22.13+ (serie 22), 24 o 26+, e [pnpm](https://pnpm.io/installation).
 
 ```sh
-npm install
-npm run dev      # apre l'app su http://localhost:5173
-npm test         # test della logica
-npm run build    # versione statica in dist/
+pnpm install
+pnpm dev      # apre l'app su http://localhost:5173
+pnpm test     # test della logica
+pnpm build    # versione statica in dist/
 ```
 
 I dati restano nel browser (localStorage). Dal menu **⋯** in alto a destra, con **Esporta / Importa** salvi e riapri un file `.json`; l'importazione sostituisce i dati presenti. **Esporta CSV** scarica l'elenco delle persone tavolo per tavolo (tavolo, posto, nome, menu, variante) da aprire in Excel o Fogli Google.

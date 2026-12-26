@@ -3,7 +3,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubContent, Me
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
-import { countMenus, formatVariants, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
+import { countMenus, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
 import type { Selection, State, Table } from '../types';
 import { DotsIcon } from './DotsIcon';
 import { SeatRow, type SeatOptionGroup } from './SeatRow';
@@ -62,7 +62,6 @@ export function MenuChips({ counts }: { counts: MenuCount[] }) {
         <span key={c.menuId ?? 'none'} className="chip">
           <span className="dot" style={{ background: c.color }} />
           <b>{c.count}</b> {c.name}
-          {c.variants.length > 0 && <small>({formatVariants(c.variants)})</small>}
         </span>
       ))}
     </span>

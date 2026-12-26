@@ -10,8 +10,6 @@ export interface Person {
   id: string;
   name: string;
   menuId: string | null;
-  /** Variante libera del menu (es. "Carne", "Vegano"); stringa vuota se nessuna. */
-  variant: string;
 }
 
 /** Posizione e misure in centimetri; x/y è il centro del tavolo. */

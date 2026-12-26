@@ -10,7 +10,7 @@ import { Sidebar } from './components/Sidebar';
 import { PersonDragProvider } from './drag';
 import { sampleState } from './sample';
 import { emptyState, historyReducer, initHistory, loadState, parseExport, saveState, type Action } from './store';
-import { knownVariants, seatingCsv } from './summary';
+import { seatingCsv } from './summary';
 import type { Selection } from './types';
 
 export default function App() {
@@ -144,11 +144,6 @@ export default function App() {
             />
           </div>
         </header>
-        <datalist id="variant-options">
-          {knownVariants(state).map((v) => (
-            <option key={v} value={v} />
-          ))}
-        </datalist>
         <Sidebar state={state} dispatch={dispatch} onLocate={(s) => setSelection(s)} />
         <FloorPlan state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
         <Inspector state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />

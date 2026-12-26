@@ -13,24 +13,24 @@ export interface NewPerson {
   name: string;
   menuId?: string | null;
   menuName?: string;
-  variant?: string;
 }
 
 /**
  * Legge un elenco incollato: una persona per riga, colonne separate da tab
  * (copiato da un foglio di calcolo), punto e virgola, virgola o almeno due spazi
- * (tab trasformati in spazi da qualche app). Colonne: nome, menu, variante.
+ * (tab trasformati in spazi da qualche app). Colonne: nome e menu; un'eventuale terza
+ * colonna completa il nome del menu ("Thai", "Carne" -> "Thai Carne").
  */
 export function parsePeopleList(text: string): NewPerson[] {
   return text
     .split(/\r?\n/)
     .map((line) => line.split(line.includes('\t') ? '\t' : /[;,]/.test(line) ? /[;,]/ : /\s{2,}/).map((x) => x.trim()))
     .filter(([name]) => name)
-    .map(([name, menuName, variant]) => ({ name, menuName, variant }));
+    .map(([name, ...menu]) => ({ name, menuName: menu.filter(Boolean).join(' ') || undefined }));
 }
 
 export type Action =
-  | { type: 'addMenu'; name: string }
+  | { type: 'addMenu'; name: string; id?: string }
   | { type: 'updateMenu'; id: string; patch: Partial<Omit<Menu, 'id'>> }
   | { type: 'removeMenu'; id: string }
   | { type: 'addPeople'; people: NewPerson[] }
@@ -49,6 +49,7 @@ export type Action =
   | { type: 'load'; state: State };
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const findMenu = (menus: Menu[], name: string) => menus.find((m) => sameName(m.name, name));
 const clampSeats = (n: number) => Math.min(MAX_SEATS, Math.max(1, Math.round(n) || 1));
 
 /** Numero di posti scritto a mano; se il testo non è un numero resta quello attuale. */
@@ -86,8 +87,8 @@ export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'addMenu': {
       const name = a.name.trim();
-      if (!name || s.menus.some((m) => sameName(m.name, name))) return s;
-      return { ...s, menus: [...s.menus, { id: uid(), name, color: nextColor(s.menus) }] };
+      if (!name || findMenu(s.menus, name)) return s;
+      return { ...s, menus: [...s.menus, { id: a.id ?? uid(), name, color: nextColor(s.menus) }] };
     }
     case 'updateMenu':
       return { ...s, menus: s.menus.map((m) => (m.id === a.id ? { ...m, ...a.patch } : m)) };
@@ -107,14 +108,14 @@ export function reducer(s: State, a: Action): State {
         let menuId = p.menuId ?? null;
         const menuName = p.menuName?.trim();
         if (menuName) {
-          let m = menus.find((x) => sameName(x.name, menuName));
+          let m = findMenu(menus, menuName);
           if (!m) {
             m = { id: uid(), name: menuName, color: nextColor(menus) };
             menus = [...menus, m];
           }
           menuId = m.id;
         }
-        people.push({ id: uid(), name, menuId, variant: p.variant?.trim() ?? '' });
+        people.push({ id: uid(), name, menuId });
       }
       return people.length === s.people.length ? s : { ...s, menus, people };
     }
@@ -231,7 +232,7 @@ function coalesceKey(a: Action): string | null {
     case 'moveTable':
       return `move:${a.id}`;
     case 'updatePerson':
-      return 'name' in a.patch || 'variant' in a.patch ? `person-text:${a.id}:${Object.keys(a.patch).join(',')}` : null;
+      return 'name' in a.patch ? `person-name:${a.id}` : null;
     case 'updateTable':
       return 'name' in a.patch ? `table-name:${a.id}` : null;
     case 'updateMenu':
@@ -270,15 +271,20 @@ export function normalize(raw: unknown): State {
   const menus: Menu[] = arr(r.menus)
     .filter(isObj)
     .map((m, i) => ({ id: str(m.id) || uid(), name: str(m.name, 'Menu'), color: str(m.color) || PALETTE[i % PALETTE.length] }));
-  const menuIds = new Set(menus.map((m) => m.id));
+  const byId = new Map(menus.map((m) => [m.id, m]));
   const people: Person[] = arr(r.people)
     .filter(isObj)
-    .map((p) => ({
-      id: str(p.id) || uid(),
-      name: str(p.name, '?'),
-      variant: str(p.variant),
-      menuId: typeof p.menuId === 'string' && menuIds.has(p.menuId) ? p.menuId : null,
-    }));
+    .map((p) => {
+      let menu = byId.get(str(p.menuId));
+      // Salvataggi vecchi: la variante ("Carne") diventa un menu a sé ("Thai Carne").
+      const variant = str(p.variant).trim();
+      if (variant) {
+        const name = menu ? `${menu.name} ${variant}` : variant;
+        menu = findMenu(menus, name);
+        if (!menu) menus.push((menu = { id: uid(), name, color: nextColor(menus) }));
+      }
+      return { id: str(p.id) || uid(), name: str(p.name, '?'), menuId: menu?.id ?? null };
+    });
   const personIds = new Set(people.map((p) => p.id));
   const tables: Table[] = arr(r.tables)
     .filter(isObj)

@@ -3,45 +3,26 @@ import type { Person, SeatRef, State } from './types';
 export const NO_MENU_COLOR = '#6b7079';
 export const NO_MENU_LABEL = 'senza menu';
 
-export interface VariantCount {
-  name: string;
-  count: number;
-}
-
 export interface MenuCount {
   menuId: string | null;
   name: string;
   color: string;
   count: number;
-  /** Varianti non vuote dentro questo menu, dalla più frequente. */
-  variants: VariantCount[];
 }
 
 /** Quanti di ogni menu tra le persone date, nell'ordine dei menu. */
 export function countMenus(state: State, personIds: Iterable<string | null>): MenuCount[] {
   const people = new Map(state.people.map((p) => [p.id, p]));
   const menuIds = new Set(state.menus.map((m) => m.id));
-  const counts = new Map<string | null, { count: number; variants: Map<string, VariantCount> }>();
+  const counts = new Map<string | null, number>();
   for (const id of personIds) {
     if (!id) continue;
     const p = people.get(id);
     if (!p) continue;
     const key = p.menuId && menuIds.has(p.menuId) ? p.menuId : null;
-    let c = counts.get(key);
-    if (!c) counts.set(key, (c = { count: 0, variants: new Map() }));
-    c.count++;
-    const variant = p.variant.trim();
-    if (variant) {
-      const vk = variant.toLowerCase();
-      const v = c.variants.get(vk) ?? { name: variant, count: 0 };
-      v.count++;
-      c.variants.set(vk, v);
-    }
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const build = (menuId: string | null, name: string, color: string): MenuCount => {
-    const c = counts.get(menuId)!;
-    return { menuId, name, color, count: c.count, variants: [...c.variants.values()].sort((a, b) => b.count - a.count) };
-  };
+  const build = (menuId: string | null, name: string, color: string): MenuCount => ({ menuId, name, color, count: counts.get(menuId)! });
   const out = state.menus.filter((m) => counts.has(m.id)).map((m) => build(m.id, m.name, m.color));
   if (counts.has(null)) out.push(build(null, NO_MENU_LABEL, NO_MENU_COLOR));
   return out;
@@ -53,13 +34,7 @@ export function tableMenuCounts(state: State, tableId: string): MenuCount[] {
 
 export function formatCounts(counts: MenuCount[]): string {
   if (!counts.length) return '—';
-  return counts
-    .map((c) => `${c.count} ${c.name}` + (c.variants.length ? ` (${formatVariants(c.variants)})` : ''))
-    .join(', ');
-}
-
-export function formatVariants(variants: VariantCount[]): string {
-  return variants.map((v) => `${v.count} ${v.name}`).join(', ');
+  return counts.map((c) => `${c.count} ${c.name}`).join(', ');
 }
 
 /** personId -> sedia occupata. */
@@ -79,18 +54,7 @@ export function unseatedPeople(state: State): Person[] {
 }
 
 export function menuNameOf(state: State, p: Person): string {
-  const menu = state.menus.find((m) => m.id === p.menuId)?.name ?? NO_MENU_LABEL;
-  return p.variant.trim() ? `${menu}, ${p.variant.trim()}` : menu;
-}
-
-/** Varianti già usate, per suggerirle mentre si scrive. */
-export function knownVariants(state: State): string[] {
-  const seen = new Map<string, string>();
-  for (const p of state.people) {
-    const v = p.variant.trim();
-    if (v && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v);
-  }
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'it'));
+  return state.menus.find((m) => m.id === p.menuId)?.name ?? NO_MENU_LABEL;
 }
 
 export function menuColorOf(state: State, p: Person | undefined): string {
@@ -125,9 +89,9 @@ const csvCell = (v: string | number) => {
  */
 export function seatingCsv(state: State): string {
   const people = new Map(state.people.map((p) => [p.id, p]));
-  const rows: (string | number)[][] = [['Tavolo', 'Posto', 'Nome', 'Menu', 'Variante']];
+  const rows: (string | number)[][] = [['Tavolo', 'Posto', 'Nome', 'Menu']];
   const add = (table: string, seat: number | '', p: Person) =>
-    rows.push([table, seat, p.name, state.menus.find((m) => m.id === p.menuId)?.name ?? '', p.variant.trim()]);
+    rows.push([table, seat, p.name, state.menus.find((m) => m.id === p.menuId)?.name ?? '']);
   for (const t of state.tables) {
     (state.seating[t.id] ?? []).forEach((id, i) => {
       const p = id ? people.get(id) : undefined;

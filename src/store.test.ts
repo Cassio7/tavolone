@@ -160,21 +160,37 @@ describe('import elenco e varianti', () => {
   const pasted = ['Anna\tThai\tCarne', 'Bruno\tSushi\tNormale', 'Carla Rossi\tThai\tNormale', 'Dario\tThai\tcarne', 'Ezio\tSushi\tVegano', ''].join('\n');
 
   it('legge nome, menu e variante da righe separate da tab', () => {
-    expect(parsePeopleList(pasted)[2]).toEqual({ name: 'Carla Rossi', menuName: 'Thai', variant: 'Normale' });
-    expect(parsePeopleList('Giulia Rossi    Thai   Carne')).toEqual([{ name: 'Giulia Rossi', menuName: 'Thai', variant: 'Carne' }]);
+    expect(parsePeopleList(pasted)[2]).toEqual({ name: 'Carla Rossi', menuName: 'Thai Normale' });
+    expect(parsePeopleList('Giulia Rossi    Thai   Carne')).toEqual([{ name: 'Giulia Rossi', menuName: 'Thai Carne' }]);
     expect(parsePeopleList('Fabio, Sushi\nMarco')).toEqual([
-      { name: 'Fabio', menuName: 'Sushi', variant: undefined },
-      { name: 'Marco', menuName: undefined, variant: undefined },
+      { name: 'Fabio', menuName: 'Sushi' },
+      { name: 'Marco', menuName: undefined },
     ]);
   });
 
-  it('conta le varianti dentro ogni menu', () => {
+  it('fa di ogni variante un menu a sé', () => {
     let s = reducer(emptyState(), { type: 'addPeople', people: parsePeopleList(pasted) });
     const t = uid();
     s = reducer(s, { type: 'addTable', id: t, shape: 'round', seats: 5 });
     s = reducer(s, { type: 'fillTable', tableId: t });
-    expect(s.menus.map((m) => m.name)).toEqual(['Thai', 'Sushi']);
-    expect(formatCounts(tableMenuCounts(s, t))).toBe('3 Thai (2 Carne, 1 Normale), 2 Sushi (1 Normale, 1 Vegano)');
+    expect(formatCounts(tableMenuCounts(s, t))).toBe('2 Thai Carne, 1 Sushi Normale, 1 Thai Normale, 1 Sushi Vegano');
+  });
+
+  it('converte le varianti dei salvataggi vecchi in menu', () => {
+    const s = normalize({
+      menus: [{ id: 'th', name: 'Thai', color: PALETTE[0] }],
+      people: [
+        { id: 'a', name: 'A', menuId: 'th', variant: 'Carne' },
+        { id: 'b', name: 'B', menuId: 'th', variant: ' carne ' },
+        { id: 'c', name: 'C', menuId: 'th', variant: '' },
+        { id: 'd', name: 'D', menuId: null, variant: 'Vegano' },
+      ],
+    });
+    expect(s.menus.map((m) => m.name)).toEqual(['Thai', 'Thai Carne', 'Vegano']);
+    expect(new Set(s.menus.map((m) => m.color)).size).toBe(3);
+    const [thai, carne, vegano] = s.menus.map((m) => m.id);
+    expect(s.people.map((p) => p.menuId)).toEqual([carne, carne, thai, vegano]);
+    expect(normalize(s)).toEqual(s);
   });
 });
 
@@ -183,23 +199,22 @@ describe('esportazione CSV', () => {
     let { s, t1, t2, ids } = setup();
     s = reducer(s, { type: 'removePerson', id: ids.Marco });
     s = reducer(s, { type: 'removePerson', id: ids.Sara });
-    s = reducer(s, { type: 'updatePerson', id: ids.Giulia, patch: { variant: 'Carne' } });
     s = reducer(s, { type: 'assign', personId: ids.Io, tableId: t2, seat: 0 });
     s = reducer(s, { type: 'assign', personId: ids.Fabio, tableId: t1, seat: 3 });
     s = reducer(s, { type: 'assign', personId: ids.Giulia, tableId: t1, seat: 1 });
     expect(seatingCsv(s).split('\r\n')).toEqual([
-      'Tavolo;Posto;Nome;Menu;Variante',
-      'Tavolo 1;2;Giulia;Thai;Carne',
-      'Tavolo 1;4;Fabio;Sushi;',
-      'Tavolo 2;1;Io;Sushi;',
-      'Da sistemare;;Luca;;',
+      'Tavolo;Posto;Nome;Menu',
+      'Tavolo 1;2;Giulia;Thai',
+      'Tavolo 1;4;Fabio;Sushi',
+      'Tavolo 2;1;Io;Sushi',
+      'Da sistemare;;Luca;',
       '',
     ]);
   });
 
   it('protegge punto e virgola e virgolette', () => {
     const s = reducer(emptyState(), { type: 'addPeople', people: [{ name: 'Anna "Nina"; Rossi' }] });
-    expect(seatingCsv(s)).toContain('Da sistemare;;"Anna ""Nina""; Rossi";;');
+    expect(seatingCsv(s)).toContain('Da sistemare;;"Anna ""Nina""; Rossi";');
   });
 });
 
@@ -217,7 +232,7 @@ describe('textOn', () => {
 });
 
 describe('seatNames', () => {
-  const names = (...list: string[]) => [...seatNames(list.map((name, i) => ({ id: String(i), name, menuId: null, variant: '' }))).values()];
+  const names = (...list: string[]) => [...seatNames(list.map((name, i) => ({ id: String(i), name, menuId: null }))).values()];
 
   it('scrive solo il primo nome se è unico', () => {
     expect(names('Marco Rossi', 'Anna', 'Massimiliano Verdi')).toEqual(['Marco', 'Anna', 'Massimil…']);

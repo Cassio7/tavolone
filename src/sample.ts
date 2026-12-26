@@ -7,7 +7,7 @@ const NAMES = [
   'Laura', 'Giorgio', 'Anna', 'Roberto', 'Elisa', 'Nicola', 'Ilaria', 'Tommaso', 'Marta', 'Riccardo',
   'Beatrice', 'Lorenzo',
 ];
-const MENUS = ['Sushi', 'Thai', 'Carne', 'Vegetariano'];
+const MENUS = ['Sushi', 'Thai', 'Thai carne', 'Vegetariano'];
 const PATTERN = [0, 0, 1, 2, 0, 1, 3, 0, 2, 1, 0, 3, 1, 0, 2];
 
 /** 32 persone, 4 menu, tavoli da 10, 5, 7 e 10: qualcuno ancora da sistemare. */

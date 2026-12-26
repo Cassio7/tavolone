@@ -6,7 +6,8 @@ import { usePersonDrag } from '../drag';
 import { parsePeopleList, type Action } from '../store';
 import { menuColorOf, menuNameOf, NO_MENU_COLOR, seatMap } from '../summary';
 import type { Person, SeatRef, State } from '../types';
-import { MenuSelect, PersonCard } from './PersonCard';
+import { MenuPicker } from './MenuPicker';
+import { PersonCard } from './PersonCard';
 
 interface Props {
   state: State;
@@ -43,6 +44,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
   const [bulk, setBulk] = useState('');
   const [query, setQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const { drag } = usePersonDrag();
 
   const seats = useMemo(() => seatMap(state), [state]);
@@ -63,8 +65,10 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
   const addOne = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    dispatch({ type: 'addPeople', people: [{ name, menuId: menuId && state.menus.some((m) => m.id === menuId) ? menuId : null }] });
+    // Il menu scelto resta selezionato: chi ordina lo stesso si aggiunge con nome e Invio.
+    dispatch({ type: 'addPeople', people: [{ name, menuId: state.menus.some((m) => m.id === menuId) ? menuId : null }] });
     setName('');
+    nameRef.current?.focus();
   };
 
   const parsed = useMemo(() => parsePeopleList(bulk), [bulk]);
@@ -79,12 +83,14 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
 
   return (
     <div className={'people-tab' + (dropActive ? ' drop-ready' : '') + (drag?.over === 'unassign' ? ' drop-over' : '')} data-drop="unassign">
-      <form className="add-row" onSubmit={addOne}>
-        <input name="new-person" autoComplete="off" placeholder="Nome…" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova persona" />
-        <MenuSelect state={state} value={menuId} onChange={setMenuId} />
-        <button className="btn primary" type="submit" disabled={!name.trim()}>
-          Aggiungi
-        </button>
+      <form className="add-person" onSubmit={addOne}>
+        <div className="add-row">
+          <input ref={nameRef} name="new-person" autoComplete="off" placeholder="Nome…" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova persona" />
+          <button className="btn primary" type="submit" disabled={!name.trim()}>
+            Aggiungi
+          </button>
+        </div>
+        <MenuPicker state={state} dispatch={dispatch} value={menuId} onChange={setMenuId} onPicked={() => nameRef.current?.focus()} />
       </form>
 
       <details className="bulk">
@@ -97,7 +103,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
           onChange={(e) => setBulk(e.target.value)}
           aria-label="Elenco di persone"
           aria-describedby="bulk-help"
-          placeholder={'Fabio, Sushi, Carne\nGiulia, Thai\nMarco'}
+          placeholder={'Fabio, Sushi\nGiulia, Thai carne\nMarco'}
         />
         {parsed.length > 0 && (
           <div className="bulk-preview">
@@ -105,7 +111,6 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
               {parsed.slice(0, 3).map((p, i) => (
                 <li key={i}>
                   <b>{p.name}</b> → {p.menuName || <i>nessun menu</i>}
-                  {p.variant && <> · {p.variant}</>}
                 </li>
               ))}
               {parsed.length > 3 && <li>{parsed.length === 4 ? 'e un’altra' : `e altre ${parsed.length - 3}`}</li>}
@@ -116,7 +121,7 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
           Aggiungi {parsed.length || ''} {parsed.length === 1 ? 'persona' : 'persone'}
         </button>
         <p className="hint" id="bulk-help">
-          Una persona per riga: nome, menu, variante. Puoi anche incollare le colonne di un foglio di calcolo.
+          Una persona per riga: nome, menu. Puoi anche incollare le colonne di un foglio di calcolo.
         </p>
       </details>
 

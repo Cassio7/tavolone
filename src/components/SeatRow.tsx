@@ -103,7 +103,7 @@ export function SeatRow({ state, dispatch, tableId, seat, person, groups, select
       </Combobox>
       {person && (
         <Popover onOpenChange={(open) => open && onSelect()}>
-          <PopoverTrigger className="loc" aria-label={`Modifica ${person.name}: ${menuNameOf(state, person)}`} title="Modifica menu e variante">
+          <PopoverTrigger className="loc" aria-label={`Modifica ${person.name}: ${menuNameOf(state, person)}`} title="Modifica menu">
             <span>{menuNameOf(state, person)}</span>
           </PopoverTrigger>
           <PersonCard person={person} state={state} dispatch={dispatch} side="left" />

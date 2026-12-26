@@ -3,27 +3,34 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk
 import { OverlayHost } from '@ui-sdk/react/overlays';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { DotsIcon } from './components/DotsIcon';
+import { EventSwitcher } from './components/EventSwitcher';
 import { FloorPlan } from './components/FloorPlan';
 import { Inspector } from './components/Inspector';
 import { PrintView } from './components/PrintView';
 import { Sidebar } from './components/Sidebar';
 import { PersonDragProvider } from './drag';
 import { sampleState } from './sample';
-import { emptyState, historyReducer, initHistory, loadState, parseExport, saveState, type Action } from './store';
+import { emptyState, uid, type Action } from './store';
 import { seatingCsv } from './summary';
 import type { Selection } from './types';
+import { currentEvent, exportEvent, importEvent, loadWorkspace, saveWorkspace, workspaceReducer } from './workspace';
 
 export default function App() {
-  const [history, dispatchHistory] = useReducer(historyReducer, undefined, () => initHistory(loadState()));
+  const [workspace, dispatchWorkspace] = useReducer(workspaceReducer, undefined, loadWorkspace);
+  const event = currentEvent(workspace);
+  const { history } = event;
   const state = history.present;
-  const dispatch = useCallback((a: Action) => dispatchHistory(a), []);
+  const dispatch = useCallback((a: Action) => dispatchWorkspace(a), []);
   const [selection, setSelection] = useState<Selection>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => saveState(state), 250);
+    const t = setTimeout(() => saveWorkspace(workspace), 250);
     return () => clearTimeout(t);
-  }, [state]);
+  }, [workspace]);
+
+  // Passando a un altro evento non resta niente di selezionato (una copia ha gli stessi tavoli).
+  useEffect(() => setSelection(null), [event.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -35,10 +42,10 @@ export default function App() {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        dispatchHistory({ type: e.shiftKey ? 'redo' : 'undo' });
+        dispatchWorkspace({ type: e.shiftKey ? 'redo' : 'undo' });
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
-        dispatchHistory({ type: 'redo' });
+        dispatchWorkspace({ type: 'redo' });
       } else if (e.key === 'Escape') {
         setSelection(null);
       }
@@ -54,28 +61,29 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tavoli-${new Date().toISOString().slice(0, 10)}.${ext}`;
+    const slug = event.name.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'tavoli';
+    a.download = `${slug}-${new Date().toISOString().slice(0, 10)}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const exportJson = () => download(JSON.stringify(state, null, 2), 'application/json', 'json');
+  const exportJson = () => download(exportEvent(event), 'application/json', 'json');
   // Il BOM iniziale serve a Excel per leggere bene le lettere accentate.
   const exportCsv = () => download('\uFEFF' + seatingCsv(state), 'text/csv;charset=utf-8', 'csv');
 
   const importJson = async (file: File) => {
     try {
-      await replaceAll(parseExport(await file.text()), 'Sostituire tutto con i dati del file?');
+      dispatchWorkspace({ type: 'newEvent', id: uid(), ...importEvent(await file.text(), file.name) });
     } catch {
       alert('File non valido: serve un .json esportato da Tavolone.');
     }
   };
 
-  const replaceAll = async (next: typeof state, title: string, confirmLabel = 'Sostituisci') => {
+  const clearEvent = async () => {
     if (state.people.length || state.tables.length) {
-      if (!(await confirm({ title, confirmLabel, cancelLabel: 'Annulla' }))) return;
+      if (!(await confirm({ title: 'Cancellare persone, menu e tavoli di questo evento?', confirmLabel: 'Svuota', cancelLabel: 'Annulla' }))) return;
     }
-    dispatch({ type: 'load', state: next });
+    dispatch({ type: 'load', state: emptyState() });
     setSelection(null);
   };
 
@@ -91,15 +99,16 @@ export default function App() {
               <circle cx="2.8" cy="12" r="2.2" />
               <circle cx="21.2" cy="12" r="2.2" />
             </svg>
-            Tavolone
+            <span className="app-name">Tavolone</span>
           </h1>
+          <EventSwitcher workspace={workspace} dispatch={dispatchWorkspace} />
           <div className="topbar-actions">
-            <button className="icon-btn" onClick={() => dispatchHistory({ type: 'undo' })} disabled={!history.past.length} aria-label="Annulla" title="Annulla (⌘Z)">
+            <button className="icon-btn" onClick={() => dispatchWorkspace({ type: 'undo' })} disabled={!history.past.length} aria-label="Annulla" title="Annulla (⌘Z)">
               <svg viewBox="0 0 16 16" className="ico" aria-hidden="true">
                 <path d="M5.5 2.5 2.5 5.5l3 3M2.5 5.5h7a4 4 0 0 1 0 8h-3" />
               </svg>
             </button>
-            <button className="icon-btn" onClick={() => dispatchHistory({ type: 'redo' })} disabled={!history.future.length} aria-label="Ripeti" title="Ripeti (⇧⌘Z)">
+            <button className="icon-btn" onClick={() => dispatchWorkspace({ type: 'redo' })} disabled={!history.future.length} aria-label="Ripeti" title="Ripeti (⇧⌘Z)">
               <svg viewBox="0 0 16 16" className="ico" aria-hidden="true">
                 <path d="m10.5 2.5 3 3-3 3M13.5 5.5h-7a4 4 0 0 0 0 8h3" />
               </svg>
@@ -122,12 +131,12 @@ export default function App() {
                   Importa…
                 </MenuItem>
                 <MenuSeparator />
-                {/* Senza void il menu resterebbe aperto ad aspettare la risposta alla conferma. */}
-                <MenuItem value="sample" onSelect={() => void replaceAll(sampleState(), 'Sostituire tutto con i dati di esempio?')}>
+                <MenuItem value="sample" onSelect={() => dispatchWorkspace({ type: 'newEvent', id: uid(), name: 'Esempio', state: sampleState() })}>
                   Carica esempio
                 </MenuItem>
-                <MenuItem value="clear" destructive onSelect={() => void replaceAll(emptyState(), 'Cancellare persone, menu e tavoli?', 'Svuota')}>
-                  Svuota tutto
+                {/* Senza void il menu resterebbe aperto ad aspettare la risposta alla conferma. */}
+                <MenuItem value="clear" destructive onSelect={() => void clearEvent()}>
+                  Svuota evento
                 </MenuItem>
               </MenuContent>
             </Menu>
@@ -144,11 +153,11 @@ export default function App() {
             />
           </div>
         </header>
-        <Sidebar state={state} dispatch={dispatch} onLocate={(s) => setSelection(s)} />
-        <FloorPlan state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
-        <Inspector state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
+        <Sidebar key={`Sidebar:${event.id}`} state={state} dispatch={dispatch} onLocate={(s) => setSelection(s)} />
+        <FloorPlan key={`FloorPlan:${event.id}`} state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
+        <Inspector key={`Inspector:${event.id}`} state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
       </div>
-      <PrintView state={state} />
+      <PrintView title={event.name} state={state} />
       <OverlayHost />
     </PersonDragProvider>
   );

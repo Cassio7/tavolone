@@ -322,22 +322,3 @@ export function parseExport(text: string): State {
   }
   return normalize(raw);
 }
-
-const STORAGE_KEY = 'tavolone:v1';
-
-export function loadState(): State {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? normalize(JSON.parse(raw)) : emptyState();
-  } catch {
-    return emptyState();
-  }
-}
-
-export function saveState(s: State) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-  } catch {
-    // spazio pieno o storage bloccato: pazienza, si può sempre esportare
-  }
-}

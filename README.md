@@ -11,7 +11,7 @@ pnpm test     # test della logica
 pnpm build    # versione statica in dist/
 ```
 
-I dati restano nel browser (localStorage). Dal menu **⋯** in alto a destra, con **Esporta / Importa** salvi e riapri un file `.json`; l'importazione sostituisce i dati presenti. **Esporta CSV** scarica l'elenco delle persone tavolo per tavolo (tavolo, posto, nome, menu) da aprire in Excel o Fogli Google.
+I dati restano nel browser (localStorage). Puoi tenere più **eventi**, ognuno con i suoi menu, persone e tavoli: il nome in alto si modifica direttamente, e la freccia accanto serve a passare da uno all'altro, crearne, duplicarli o eliminarli. Dal menu **⋯** in alto a destra, con **Esporta / Importa** salvi l'evento aperto in un file `.json` e lo riapri come evento a sé. **Esporta CSV** scarica l'elenco delle persone tavolo per tavolo (tavolo, posto, nome, menu) da aprire in Excel o Fogli Google.
 
 ## Come si usa
 

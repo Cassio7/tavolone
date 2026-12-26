@@ -17,7 +17,7 @@ function planViewBox(tables: Table[]): string {
 }
 
 /** Visibile solo in stampa: pianta, elenco per tavolo e segnaposto da ritagliare. */
-export const PrintView = memo(function PrintView({ state }: { state: State }) {
+export const PrintView = memo(function PrintView({ title, state }: { title: string; state: State }) {
   if (!state.tables.length) return null;
   const people = new Map(state.people.map((p) => [p.id, p]));
   const tables = state.tables.map((t) => ({
@@ -33,7 +33,7 @@ export const PrintView = memo(function PrintView({ state }: { state: State }) {
 
   return (
     <div className="print-view">
-      <h2>Disposizione dei tavoli</h2>
+      <h2>{title || 'Disposizione dei tavoli'}</h2>
       <svg className="print-plan" viewBox={planViewBox(state.tables)}>
         {tables.map(({ table: t, seats }) => {
           const g = tableGeometry(t.shape, t.seats);

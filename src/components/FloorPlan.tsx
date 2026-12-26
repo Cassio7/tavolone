@@ -4,6 +4,7 @@ import { roomFor, SEAT_R, seatLayout, tableGeometry } from '../geometry';
 import { MAX_SEATS, uid, type Action } from '../store';
 import { menuColorOf, menuNameOf } from '../summary';
 import type { Selection, Shape, State, Table } from '../types';
+import { initials, seatLabel, shortName } from './seatText';
 
 interface Props {
   state: State;
@@ -26,18 +27,6 @@ type Gesture =
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 4;
 const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  const letters = parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0];
-  return letters.toUpperCase();
-}
-
-function shortName(name: string): string {
-  const first = name.trim().split(/\s+/)[0] ?? '';
-  return first.length > 9 ? first.slice(0, 8) + '…' : first;
-}
 
 const fmtMeters = (cm: number) => (cm / 100).toLocaleString('it-IT', { maximumFractionDigits: 1 });
 
@@ -229,11 +218,7 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
                 const pid = occ[i] ?? null;
                 const person = pid ? people.get(pid) : undefined;
                 const key = `${t.id}:${i}`;
-                const ux = normal.x;
-                const uy = normal.y;
-                const side = Math.abs(ux) > 0.35;
-                const lx = p.x + ux * (SEAT_R + 6);
-                const ly = p.y + uy * (SEAT_R + 6) + (side ? 0 : uy * 6);
+                const label = seatLabel(p, normal);
                 const cls = [
                   'seat',
                   person ? 'taken' : 'free',
@@ -248,7 +233,7 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
                       {person ? initials(person.name) : i + 1}
                     </text>
                     {person && (
-                      <text className="seat-label" x={lx} y={ly} textAnchor={ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle'}>
+                      <text className="seat-label" {...label}>
                         {shortName(person.name)}
                       </text>
                     )}

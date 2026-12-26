@@ -167,10 +167,12 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
   const vh = size.h / view.scale || 1;
 
   return (
-    <div className="floor" ref={wrapRef}>
+    <main className="floor" ref={wrapRef}>
       <svg
         ref={svgRef}
         className="floor-svg"
+        role="group"
+        aria-label="Pianta della sala"
         viewBox={`${view.x} ${view.y} ${vw} ${vh}`}
         onPointerDown={onBackgroundDown}
         onPointerMove={onPointerMove}
@@ -251,6 +253,8 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
             <button onClick={() => setNewSeats((n) => Math.max(1, n - 1))} aria-label="Meno posti">−</button>
             <input
               type="number"
+              name="new-table-seats"
+              autoComplete="off"
               aria-label="Posti del nuovo tavolo"
               min={1}
               max={MAX_SEATS}
@@ -260,10 +264,10 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
             <button onClick={() => setNewSeats((n) => Math.min(MAX_SEATS, n + 1))} aria-label="Più posti">+</button>
           </div>
           <button className="btn" onClick={() => addTable('round')} title="Aggiungi un tavolo tondo">
-            <svg viewBox="0 0 16 16" className="ico"><circle cx="8" cy="8" r="6" /></svg> Tondo
+            <svg viewBox="0 0 16 16" className="ico" aria-hidden="true"><circle cx="8" cy="8" r="6" /></svg> Tondo
           </button>
           <button className="btn" onClick={() => addTable('rect')} title="Aggiungi un tavolo rettangolare">
-            <svg viewBox="0 0 16 16" className="ico"><rect x="1.5" y="4.5" width="13" height="7" rx="1.5" /></svg> Rettangolare
+            <svg viewBox="0 0 16 16" className="ico" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="7" rx="1.5" /></svg> Rettangolare
           </button>
         </div>
         <button className="btn ghost" onClick={() => dispatch({ type: 'arrange' })} disabled={!state.tables.length} title="Disponi i tavoli in automatico">
@@ -278,7 +282,10 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
         <button onClick={fit}>Adatta</button>
       </div>
 
-      {state.tables.length > 0 && missing > 0 && <p className="seats-missing">{missing === 1 ? 'Manca 1 posto' : `Mancano ${missing} posti`}</p>}
+      {/* Sempre presente, altrimenti gli screen reader non annunciano l'avviso quando compare. */}
+      <div role="status">
+        {state.tables.length > 0 && missing > 0 && <p className="seats-missing">{missing === 1 ? 'Manca 1 posto' : `Mancano ${missing} posti`}</p>}
+      </div>
 
       {!state.tables.length && (
         <div className="floor-empty">
@@ -289,6 +296,6 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
           </p>
         </div>
       )}
-    </div>
+    </main>
   );
 }

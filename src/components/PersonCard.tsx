@@ -4,7 +4,7 @@ import type { Person, State } from '../types';
 
 export function MenuSelect({ state, value, onChange }: { state: State; value: string | null; onChange: (id: string | null) => void }) {
   return (
-    <select className="menu-sel" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} aria-label="Menu">
+    <select className="menu-sel" name="menu" autoComplete="off" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} aria-label="Menu">
       <option value="">— menu —</option>
       {state.menus.map((m) => (
         <option key={m.id} value={m.id}>

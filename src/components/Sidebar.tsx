@@ -1,7 +1,7 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
 import { Popover, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePersonDrag } from '../drag';
 import { parsePeopleList, type Action } from '../store';
 import { menuColorOf, menuNameOf, NO_MENU_COLOR, seatMap } from '../summary';
@@ -16,7 +16,7 @@ interface Props {
 
 export function Sidebar({ state, dispatch, onLocate }: Props) {
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Persone e menu">
       <Tabs defaultValue="people" render={<div className="sidebar-tabs" />}>
         <TabsList className="tabs">
           <TabsTab value="people">
@@ -91,6 +91,8 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
         <summary>Incolla un elenco</summary>
         <textarea
           rows={6}
+          name="people-list"
+          autoComplete="off"
           value={bulk}
           onChange={(e) => setBulk(e.target.value)}
           aria-label="Elenco di persone"
@@ -125,9 +127,9 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
       {dropActive && <div className="drop-hint">Rilascia qui per togliere dal tavolo</div>}
 
       <section>
-        <h3>
+        <h2>
           Da sistemare <span className="count">{waiting.length}</span>
-        </h3>
+        </h2>
         {waiting.length ? (
           <ul className="people-list">
             {waiting.map((p) => (
@@ -142,9 +144,9 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
 
       {seated.length > 0 && (
         <section>
-          <h3>
+          <h2>
             Seduti <span className="count">{seated.length}</span>
-          </h3>
+          </h2>
           <ul className="people-list">
             {seated.map((p) => {
               const seat = seats.get(p.id)!;
@@ -204,6 +206,7 @@ function PersonRow({ person, state, dispatch, onEditingChange, children }: Perso
 
 function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
   const [name, setName] = useState('');
+  const newMenuRef = useRef<HTMLInputElement>(null);
   const counts = useMemo(() => {
     const c = new Map<string | null, number>();
     for (const p of state.people) c.set(p.menuId, (c.get(p.menuId) ?? 0) + 1);
@@ -219,7 +222,7 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
   return (
     <div className="menus-tab">
       <form className="add-row" onSubmit={add}>
-        <input aria-label="Nome nuovo menu" placeholder="Nuovo menu (es. Sushi)" value={name} onChange={(e) => setName(e.target.value)} />
+        <input ref={newMenuRef} name="new-menu" autoComplete="off" aria-label="Nome nuovo menu" placeholder="Nuovo menu, es. Sushi…" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn primary" type="submit" disabled={!name.trim()}>
           Aggiungi
         </button>
@@ -227,14 +230,15 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
       <ul className="menu-list">
         {state.menus.map((m) => (
           <li key={m.id}>
-            <input type="color" value={m.color} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { color: e.target.value } })} aria-label={`Colore di ${m.name}`} />
-            <input className="name" value={m.name} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { name: e.target.value } })} aria-label="Nome menu" />
+            <input type="color" name="menu-color" value={m.color} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { color: e.target.value } })} aria-label={`Colore di ${m.name}`} />
+            <input className="name" name="menu-name" autoComplete="off" value={m.name} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { name: e.target.value } })} aria-label="Nome menu" />
             <span className="count">{counts.get(m.id) ?? 0}</span>
             <button
               className="icon"
               title="Elimina"
               aria-label={`Elimina ${m.name}`}
-              onClick={async () => {
+              onClick={async (e) => {
+                const row = e.currentTarget.closest('li')!;
                 const n = counts.get(m.id) ?? 0;
                 if (n) {
                   const ok = await confirm({
@@ -245,6 +249,9 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
                   });
                   if (!ok) return;
                 }
+                // Il pulsante sta per sparire: il focus passa al menu vicino.
+                const near = row.nextElementSibling?.querySelector<HTMLElement>('.icon') ?? row.previousElementSibling?.querySelector<HTMLElement>('.icon');
+                (near ?? newMenuRef.current)?.focus();
                 dispatch({ type: 'removeMenu', id: m.id });
               }}
             >

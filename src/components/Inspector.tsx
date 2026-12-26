@@ -1,7 +1,7 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
 import { countMenus, formatVariants, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
 import type { Selection, State, Table } from '../types';
@@ -17,7 +17,32 @@ interface Props {
 
 export function Inspector(props: Props) {
   const table = props.selection && props.state.tables.find((t) => t.id === props.selection!.tableId);
-  return <aside className="inspector">{table ? <TableDetail {...props} table={table} /> : <Summary {...props} />}</aside>;
+  const tableId = table ? table.id : null;
+  const ref = useRef<HTMLElement>(null);
+  const shownId = useRef(tableId);
+  const moveFocus = useRef(false);
+
+  // Aprendo o chiudendo un tavolo da qui, il pulsante premuto sparisce: senza questo il focus
+  // tornerebbe a inizio pagina. Scegliendo un tavolo dalla pianta invece resta dov'è.
+  const navigate = (s: Selection) => {
+    moveFocus.current = true;
+    props.setSelection(s);
+  };
+  useEffect(() => {
+    const leftId = shownId.current;
+    shownId.current = tableId;
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    const buttons = [...ref.current!.querySelectorAll<HTMLElement>('[data-table]')];
+    const target = tableId ? '.back' : 'h2';
+    (buttons.find((b) => b.dataset.table === leftId) ?? ref.current!.querySelector<HTMLElement>(target))?.focus();
+  }, [tableId]);
+
+  return (
+    <aside className="inspector" aria-label="Dettagli" ref={ref}>
+      {table ? <TableDetail {...props} table={table} navigate={navigate} /> : <Summary state={props.state} navigate={navigate} />}
+    </aside>
+  );
 }
 
 export function MenuChips({ counts }: { counts: MenuCount[] }) {
@@ -50,6 +75,8 @@ function SeatsInput({ value, onCommit }: { value: number; onCommit: (seats: numb
   return (
     <input
       type="number"
+      name="table-seats"
+      autoComplete="off"
       min={1}
       max={MAX_SEATS}
       value={draft ?? value}
@@ -64,7 +91,7 @@ function SeatsInput({ value, onCommit }: { value: number; onCommit: (seats: numb
   );
 }
 
-function TableDetail({ state, dispatch, selection, setSelection, table: t }: Props & { table: Table }) {
+function TableDetail({ state, dispatch, selection, setSelection, navigate, table: t }: Props & { navigate: (s: Selection) => void; table: Table }) {
   const seats = useMemo(() => seatMap(state), [state]);
   const tableNames = useMemo(() => new Map(state.tables.map((x) => [x.id, x.name])), [state.tables]);
   const occ = state.seating[t.id] ?? [];
@@ -96,14 +123,15 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
       if (!ok) return;
     }
     dispatch({ type: 'removeTable', id: t.id });
-    setSelection(null);
+    navigate(null);
   };
 
   return (
     <div className="panel">
-      <button className="back" onClick={() => setSelection(null)}>
+      <button className="back" onClick={() => navigate(null)}>
         ← Riepilogo
       </button>
+      <h2 className="sr-only">{t.name}</h2>
       <div className="title-row">
         <input className="title-input" name="table-name" autoComplete="off" value={t.name} onChange={(e) => update({ name: e.target.value })} aria-label="Nome tavolo" />
         <Menu>
@@ -183,7 +211,7 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
   );
 }
 
-function Summary({ state, setSelection }: Props) {
+function Summary({ state, navigate }: { state: State; navigate: (s: Selection) => void }) {
   const [copied, setCopied] = useState(false);
   const seatCount = state.tables.reduce((n, t) => n + t.seats, 0);
   const waiting = unseatedPeople(state);
@@ -201,7 +229,7 @@ function Summary({ state, setSelection }: Props) {
 
   return (
     <div className="panel">
-      <h2>Riepilogo</h2>
+      <h2 tabIndex={-1}>Riepilogo</h2>
       <div className="stats">
         <div>
           <b>{state.people.length}</b>
@@ -224,7 +252,7 @@ function Summary({ state, setSelection }: Props) {
             const n = (state.seating[t.id] ?? []).filter(Boolean).length;
             return (
               <li key={t.id}>
-                <button onClick={() => setSelection({ tableId: t.id })}>
+                <button data-table={t.id} onClick={() => navigate({ tableId: t.id })}>
                   <span className="t-head">
                     <b>{t.name}</b>
                     <span className={'hint' + (n === t.seats ? ' ok' : '')}>
@@ -248,6 +276,9 @@ function Summary({ state, setSelection }: Props) {
         <button className="btn" onClick={copy} disabled={!state.tables.length && !state.people.length}>
           {copied ? 'Copiato ✓' : 'Copia riepilogo'}
         </button>
+        <span className="sr-only" role="status">
+          {copied && 'Riepilogo copiato'}
+        </span>
       </div>
     </div>
   );

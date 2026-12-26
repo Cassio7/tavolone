@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { roomFor, seatPositions, tableGeometry } from './geometry';
-import { MAX_SEATS, emptyState, historyReducer, initHistory, normalize, parseExport, parsePeopleList, parseSeats, reducer, uid } from './store';
-import { formatCounts, seatingCsv, tableMenuCounts } from './summary';
+import { MAX_SEATS, PALETTE, emptyState, historyReducer, initHistory, normalize, parseExport, parsePeopleList, parseSeats, reducer, uid } from './store';
+import { formatCounts, NO_MENU_COLOR, seatingCsv, tableMenuCounts, textOn } from './summary';
 import type { State } from './types';
 
 function setup(): { s: State; t1: string; t2: string; ids: Record<string, string> } {
@@ -199,5 +199,18 @@ describe('esportazione CSV', () => {
   it('protegge punto e virgola e virgolette', () => {
     const s = reducer(emptyState(), { type: 'addPeople', people: [{ name: 'Anna "Nina"; Rossi' }] });
     expect(seatingCsv(s)).toContain('Da sistemare;;"Anna ""Nina""; Rossi";;');
+  });
+});
+
+describe('textOn', () => {
+  it('usa il bianco su tutti i colori predefiniti', () => {
+    for (const c of [...PALETTE, NO_MENU_COLOR]) expect(textOn(c)).toBe('#ffffff');
+  });
+  it('passa al nero sui colori chiari scelti a mano o salvati in passato', () => {
+    expect(textOn('#ffff00')).toBe('#000000');
+    expect(textOn('#c0a000')).toBe('#000000');
+  });
+  it('resta sul bianco se il colore non è leggibile', () => {
+    expect(textOn('boh')).toBe('#ffffff');
   });
 });

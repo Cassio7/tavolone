@@ -13,7 +13,7 @@ import {
 import { Popover, PopoverTrigger } from '@ui-sdk/react/popover';
 import { useState } from 'react';
 import type { Action } from '../store';
-import { menuColorOf, menuNameOf } from '../summary';
+import { menuColorOf, menuNameOf, textOn } from '../summary';
 import type { Person, State } from '../types';
 import { PersonCard } from './PersonCard';
 
@@ -69,7 +69,7 @@ export function SeatRow({ state, dispatch, tableId, seat, person, groups, select
         onOpenChangeComplete={(open) => !open && button?.focus()}
       >
         <ComboboxTrigger ref={setButton} className="seat-open" aria-label={`Posto ${seat + 1}: ${person ? person.name : 'libero'}`} title={person ? 'Cambia chi siede qui' : 'Scegli chi siede qui'}>
-          <span className="seat-num" style={person ? { background: menuColorOf(state, person), color: '#fff' } : undefined}>
+          <span className="seat-num" style={person ? { background: menuColorOf(state, person), color: textOn(menuColorOf(state, person)) } : undefined}>
             {seat + 1}
           </span>
           <span className={person ? 'person-name' : 'person-name hint'}>{person ? person.name || 'Senza nome' : 'Libero'}</span>

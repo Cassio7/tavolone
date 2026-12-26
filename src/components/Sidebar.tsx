@@ -88,18 +88,17 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
       </form>
 
       <details className="bulk">
-        <summary>Aggiungi tante persone insieme</summary>
+        <summary>Incolla un elenco</summary>
         <textarea
           rows={6}
           value={bulk}
           onChange={(e) => setBulk(e.target.value)}
-          placeholder={'Copia le colonne dal foglio di calcolo\n(nome · menu · variante) e incollale qui:\nnon servono virgole.\n\nA mano invece: Fabio, Sushi, Carne'}
+          aria-label="Elenco di persone"
+          aria-describedby="bulk-help"
+          placeholder={'Fabio, Sushi, Carne\nGiulia, Thai\nMarco'}
         />
         {parsed.length > 0 && (
           <div className="bulk-preview">
-            <p className="hint">
-              Ho capito {parsed.length} {parsed.length === 1 ? 'persona' : 'persone'}, per esempio:
-            </p>
             <ul>
               {parsed.slice(0, 3).map((p, i) => (
                 <li key={i}>
@@ -107,13 +106,16 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
                   {p.variant && <> · {p.variant}</>}
                 </li>
               ))}
+              {parsed.length > 3 && <li>{parsed.length === 4 ? 'e un’altra' : `e altre ${parsed.length - 3}`}</li>}
             </ul>
           </div>
         )}
         <button className="btn primary" onClick={addBulk} disabled={!parsed.length}>
           Aggiungi {parsed.length || ''} {parsed.length === 1 ? 'persona' : 'persone'}
         </button>
-        <p className="hint">I menu che non esistono ancora vengono creati. La variante (es. Carne, Vegano) appare nei conteggi: "5 Thai (2 Carne)".</p>
+        <p className="hint" id="bulk-help">
+          Una persona per riga: nome, menu, variante. Puoi anche incollare le colonne di un foglio di calcolo.
+        </p>
       </details>
 
       {state.people.length > 8 && (
@@ -133,9 +135,9 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="hint">{state.people.length ? 'Tutti seduti 🎉' : 'Aggiungi le persone qui sopra.'}</p>
+          <p className="hint">{state.people.length ? 'Tutti seduti' : 'Ancora nessuno.'}</p>
         )}
-        {waiting.length > 0 && state.tables.length > 0 && <p className="hint">Trascina ⠿ su una sedia della pianta.</p>}
+        {waiting.length > 0 && state.tables.length > 0 && !seats.size && <p className="hint">Trascina ⠿ su una sedia della pianta.</p>}
       </section>
 
       {seated.length > 0 && (
@@ -217,7 +219,7 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
   return (
     <div className="menus-tab">
       <form className="add-row" onSubmit={add}>
-        <input placeholder="Nuovo menu (es. Sushi)" value={name} onChange={(e) => setName(e.target.value)} />
+        <input aria-label="Nome nuovo menu" placeholder="Nuovo menu (es. Sushi)" value={name} onChange={(e) => setName(e.target.value)} />
         <button className="btn primary" type="submit" disabled={!name.trim()}>
           Aggiungi
         </button>
@@ -225,7 +227,7 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
       <ul className="menu-list">
         {state.menus.map((m) => (
           <li key={m.id}>
-            <input type="color" value={m.color} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { color: e.target.value } })} aria-label="Colore" />
+            <input type="color" value={m.color} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { color: e.target.value } })} aria-label={`Colore di ${m.name}`} />
             <input className="name" value={m.name} onChange={(e) => dispatch({ type: 'updateMenu', id: m.id, patch: { name: e.target.value } })} aria-label="Nome menu" />
             <span className="count">{counts.get(m.id) ?? 0}</span>
             <button
@@ -259,7 +261,7 @@ function MenusTab({ state, dispatch }: { state: State; dispatch: (a: Action) => 
           </li>
         )}
       </ul>
-      {!state.menus.length && <p className="hint">Crea i menu disponibili (Sushi, Thai, …): ognuno ha un colore che vedi sulle sedie.</p>}
+      {!state.menus.length && <p className="hint">Ogni menu ha un colore, che ritrovi sulle sedie.</p>}
     </div>
   );
 }

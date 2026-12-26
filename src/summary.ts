@@ -1,6 +1,6 @@
 import type { Person, SeatRef, State } from './types';
 
-export const NO_MENU_COLOR = '#8a8f98';
+export const NO_MENU_COLOR = '#6b7079';
 export const NO_MENU_LABEL = 'senza menu';
 
 export interface VariantCount {
@@ -136,4 +136,16 @@ export function seatingCsv(state: State): string {
   }
   for (const p of unseatedPeople(state)) add('Da sistemare', '', p);
   return rows.map((r) => r.map(csvCell).join(';') + '\r\n').join('');
+}
+
+/** Bianco se si legge bene sul colore dato (almeno 4,5:1), altrimenti nero. */
+export function textOn(color: string): '#ffffff' | '#000000' {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return '#ffffff';
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (luminance + 0.05) >= 4.5 ? '#ffffff' : '#000000';
 }

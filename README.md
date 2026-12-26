@@ -17,7 +17,7 @@ I dati restano nel browser (localStorage). Dal menu **⋯** in alto a destra, co
 
 1. **Menu**: crea i menu (Sushi, Thai, …); ognuno ha un colore che vedi sulle sedie.
 2. **Persone**: aggiungile una alla volta o incolla un elenco `Nome, Menu, Variante` (una per riga; menu e variante sono facoltativi). Puoi anche copiare le colonne da un foglio di calcolo. Clicca un nome nella lista per cambiarne menu e variante o eliminarlo. I menu che mancano vengono creati, e la variante (es. Carne, Vegano) appare nei conteggi: "5 Thai (2 Carne)".
-3. **Tavoli**: scegli quanti posti e aggiungi un tavolo tondo o rettangolare. Trascinalo per spostarlo; "Disponi in automatico" li mette in fila.
+3. **Tavoli**: scegli quanti posti e aggiungi un tavolo tondo o rettangolare. Trascinalo per spostarlo; "Riordina" li mette in fila.
 4. **Sedie**: trascina una persona (⠿) su una sedia. Trascinandola su una sedia occupata le due persone si scambiano; trascinandola sulla lista a sinistra torna "da sistemare".
 5. Clicca un tavolo per cambiarne nome, forma e posti. Clicca una sedia nell'elenco per cercare chi far sedere, o il menu accanto al nome per modificarlo. Rotazione (solo rettangolari), svuotamento ed eliminazione sono nel menu **⋯** del tavolo.
 6. Dal menu **⋯** in alto, **Stampa…** (o ⌘P) prepara la pianta con l'elenco per tavolo e, dalla pagina successiva, i segnaposto da ritagliare per chi ha un posto. Per un PDF scegli "Salva come PDF" nella finestra di stampa.

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { SEAT_R, seatLayout, tableGeometry, tableHalfExtent } from '../geometry';
-import { menuColorOf, menuNameOf, unseatedPeople } from '../summary';
+import { menuColorOf, menuNameOf, textOn, unseatedPeople } from '../summary';
 import type { Person, State, Table } from '../types';
 import { initials, seatLabel, shortName } from './seatText';
 
@@ -53,7 +53,7 @@ export const PrintView = memo(function PrintView({ state }: { state: State }) {
                 return (
                   <g key={i} className={'seat ' + (person ? 'taken' : 'free')}>
                     <circle cx={pos.x} cy={pos.y} r={SEAT_R} style={person ? { fill: menuColorOf(state, person) } : undefined} />
-                    <text className="seat-txt" x={pos.x} y={pos.y}>
+                    <text className="seat-txt" x={pos.x} y={pos.y} style={person ? { fill: textOn(menuColorOf(state, person)) } : undefined}>
                       {person ? initials(person.name) : i + 1}
                     </text>
                     {person && (

@@ -3,7 +3,8 @@ import { seatMap } from './summary';
 import type { Menu, Person, Shape, State, Table } from './types';
 
 export const MAX_SEATS = 40;
-export const PALETTE = ['#d1495b', '#2e86ab', '#3b8f5a', '#8e44ad', '#e07a1f', '#00897b', '#b5838d', '#5c6bc0', '#8d6e63', '#c0a000'];
+/** Colori dei nuovi menu: il testo bianco sopra si legge bene (almeno 4,5:1). */
+export const PALETTE = ['#c23b4e', '#24789b', '#2f7d4b', '#8e44ad', '#b85c00', '#00796b', '#96606b', '#5060b8', '#80604f', '#857000'];
 
 export const uid = () => crypto.randomUUID();
 export const emptyState = (): State => ({ menus: [], people: [], tables: [], seating: {} });

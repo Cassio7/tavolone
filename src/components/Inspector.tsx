@@ -1,7 +1,7 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
 import { countMenus, formatVariants, seatMap, summaryText, tableMenuCounts, unseatedPeople, type MenuCount } from '../summary';
 import type { Selection, State, Table } from '../types';
@@ -25,7 +25,8 @@ export function MenuChips({ counts }: { counts: MenuCount[] }) {
   return (
     <span className="chips">
       {counts.map((c) => (
-        <span key={c.menuId ?? 'none'} className="chip" style={{ '--c': c.color } as CSSProperties}>
+        <span key={c.menuId ?? 'none'} className="chip">
+          <span className="dot" style={{ background: c.color }} />
           <b>{c.count}</b> {c.name}
           {c.variants.length > 0 && <small>({formatVariants(c.variants)})</small>}
         </span>
@@ -147,7 +148,7 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
         </div>
       </div>
 
-      <h3>Menu al tavolo</h3>
+      <h3>Menu</h3>
       <MenuChips counts={counts} />
 
       <h3>
@@ -174,7 +175,7 @@ function TableDetail({ state, dispatch, selection, setSelection, table: t }: Pro
       {waiting.length > 0 && seated < t.seats && (
         <div className="actions">
           <button className="btn" onClick={() => dispatch({ type: 'fillTable', tableId: t.id })}>
-            Riempi con chi è da sistemare
+            Riempi i posti liberi
           </button>
         </div>
       )}
@@ -186,7 +187,6 @@ function Summary({ state, setSelection }: Props) {
   const [copied, setCopied] = useState(false);
   const seatCount = state.tables.reduce((n, t) => n + t.seats, 0);
   const waiting = unseatedPeople(state);
-  const seated = state.people.length - waiting.length;
   const total = countMenus(state, state.people.map((p) => p.id));
 
   const copy = async () => {
@@ -211,20 +211,13 @@ function Summary({ state, setSelection }: Props) {
           <b>{seatCount}</b>
           <span>posti</span>
         </div>
-        <div>
-          <b>{seated}</b>
-          <span>seduti</span>
-        </div>
         <div className={waiting.length ? 'warn' : ''}>
           <b>{waiting.length}</b>
           <span>da sistemare</span>
         </div>
       </div>
-      {state.people.length > seatCount && state.tables.length > 0 && (
-        <p className="alert">Mancano {state.people.length - seatCount} posti: aggiungi un tavolo o allarga quelli che ci sono.</p>
-      )}
 
-      <h3>Per tavolo</h3>
+      <h3>Tavoli</h3>
       {state.tables.length ? (
         <ul className="table-summary">
           {state.tables.map((t) => {
@@ -256,7 +249,6 @@ function Summary({ state, setSelection }: Props) {
           {copied ? 'Copiato ✓' : 'Copia riepilogo'}
         </button>
       </div>
-      <p className="hint">Tocca un tavolo nella pianta (o qui sopra) per modificarlo e scegliere chi siede dove.</p>
     </div>
   );
 }

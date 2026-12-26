@@ -5,6 +5,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { DotsIcon } from './components/DotsIcon';
 import { FloorPlan } from './components/FloorPlan';
 import { Inspector } from './components/Inspector';
+import { PrintView } from './components/PrintView';
 import { Sidebar } from './components/Sidebar';
 import { PersonDragProvider } from './drag';
 import { sampleState } from './sample';
@@ -114,6 +115,9 @@ export default function App() {
                 <MenuItem value="export-csv" onSelect={exportCsv} disabled={!state.people.length}>
                   Esporta CSV
                 </MenuItem>
+                <MenuItem value="print" onSelect={() => window.print()} disabled={!state.tables.length}>
+                  Stampa…
+                </MenuItem>
                 <MenuItem value="import" onSelect={() => fileRef.current?.click()}>
                   Importa…
                 </MenuItem>
@@ -149,6 +153,7 @@ export default function App() {
         <FloorPlan state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
         <Inspector state={state} dispatch={dispatch} selection={validSelection} setSelection={setSelection} />
       </div>
+      <PrintView state={state} />
       <OverlayHost />
     </PersonDragProvider>
   );

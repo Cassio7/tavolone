@@ -20,6 +20,7 @@ I dati restano nel browser (localStorage). Dal menu **⋯** in alto a destra, co
 3. **Tavoli**: scegli quanti posti e aggiungi un tavolo tondo o rettangolare. Trascinalo per spostarlo; "Disponi in automatico" li mette in fila.
 4. **Sedie**: trascina una persona (⠿) su una sedia. Trascinandola su una sedia occupata le due persone si scambiano; trascinandola sulla lista a sinistra torna "da sistemare".
 5. Clicca un tavolo per cambiarne nome, forma e posti. Clicca una sedia nell'elenco per cercare chi far sedere, o il menu accanto al nome per modificarlo. Rotazione (solo rettangolari), svuotamento ed eliminazione sono nel menu **⋯** del tavolo.
+6. Dal menu **⋯** in alto, **Stampa…** (o ⌘P) prepara la pianta con l'elenco per tavolo e, dalla pagina successiva, i segnaposto da ritagliare per chi ha un posto. Per un PDF scegli "Salva come PDF" nella finestra di stampa.
 
 La sala si dimensiona da sola (~1,8 m² a posto) e si allarga se sposti i tavoli oltre il bordo.
 Rotella o pinch per lo zoom, trascina lo sfondo per muoverti, ⌘Z / ⇧⌘Z per annullare e ripetere.

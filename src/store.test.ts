@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { seatNames } from './components/seatText';
 import { roomFor, seatPositions, tableGeometry } from './geometry';
 import { MAX_SEATS, PALETTE, emptyState, historyReducer, initHistory, normalize, parseExport, parsePeopleList, parseSeats, reducer, uid } from './store';
 import { formatCounts, NO_MENU_COLOR, seatingCsv, tableMenuCounts, textOn } from './summary';
@@ -212,5 +213,27 @@ describe('textOn', () => {
   });
   it('resta sul bianco se il colore non è leggibile', () => {
     expect(textOn('boh')).toBe('#ffffff');
+  });
+});
+
+describe('seatNames', () => {
+  const names = (...list: string[]) => [...seatNames(list.map((name, i) => ({ id: String(i), name, menuId: null, variant: '' }))).values()];
+
+  it('scrive solo il primo nome se è unico', () => {
+    expect(names('Marco Rossi', 'Anna', 'Massimiliano Verdi')).toEqual(['Marco', 'Anna', 'Massimil…']);
+  });
+  it("aggiunge l'iniziale del cognome agli omonimi", () => {
+    expect(names('Marco Rossi', 'marco bianchi', 'Marco De Luca').sort()).toEqual(['Marco D.', 'Marco R.', 'marco B.']);
+  });
+  it("accorcia il nome per far posto all'iniziale", () => {
+    expect(names('Alessandro Neri', 'Alessandro Verdi')).toEqual(['Aless… N.', 'Aless… V.']);
+  });
+  it("usa più lettere se l'iniziale è la stessa", () => {
+    expect(names('Marco Rossi', 'Marco Riva', 'Marco Bo')).toEqual(['Marco Ro.', 'Marco Ri.', 'Marco B.']);
+    expect(names('Marco Ross', 'Marco Rossi')).toEqual(['Marco Ross', 'Marco Rossi']);
+  });
+  it('regge omonimi completi, senza cognome e nomi vuoti', () => {
+    expect(names('Marco Rossi', 'Marco Rossi', 'Marco')).toEqual(['Marco R.', 'Marco R.', 'Marco']);
+    expect(names('', '  ')).toEqual(['?', '?']);
   });
 });

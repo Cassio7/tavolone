@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { SEAT_R, seatLayout, tableGeometry, tableHalfExtent } from '../geometry';
-import { menuColorOf, menuNameOf, textOn, unseatedPeople } from '../summary';
+import { menuColorOf, menuNameOf, unseatedPeople } from '../summary';
 import type { Person, State, Table } from '../types';
-import { initials, seatLabel, shortName } from './seatText';
+import { seatLabel, seatNames } from './seatText';
 
 const LABEL_MARGIN = 90; // spazio in cm per i nomi attorno ai tavoli
 
@@ -27,6 +27,7 @@ export const PrintView = memo(function PrintView({ state }: { state: State }) {
   const cards = tables.flatMap(({ table, seats }) =>
     seats.flatMap((person, i) => (person ? [{ table, person, seat: i + 1 }] : [])),
   );
+  const names = seatNames(state.people);
   const waiting = unseatedPeople(state);
   const dot = (p: Person) => <span className="dot" style={{ background: menuColorOf(state, p) }} />;
 
@@ -53,12 +54,13 @@ export const PrintView = memo(function PrintView({ state }: { state: State }) {
                 return (
                   <g key={i} className={'seat ' + (person ? 'taken' : 'free')}>
                     <circle cx={pos.x} cy={pos.y} r={SEAT_R} style={person ? { fill: menuColorOf(state, person) } : undefined} />
-                    <text className="seat-txt" x={pos.x} y={pos.y} style={person ? { fill: textOn(menuColorOf(state, person)) } : undefined}>
-                      {person ? initials(person.name) : i + 1}
-                    </text>
-                    {person && (
+                    {person ? (
                       <text className="seat-label" {...seatLabel(pos, normal)}>
-                        {shortName(person.name)}
+                        {names.get(person.id)}
+                      </text>
+                    ) : (
+                      <text className="seat-txt" x={pos.x} y={pos.y}>
+                        {i + 1}
                       </text>
                     )}
                   </g>

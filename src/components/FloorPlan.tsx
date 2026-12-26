@@ -2,9 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { usePersonDrag } from '../drag';
 import { roomFor, SEAT_R, seatLayout, tableGeometry } from '../geometry';
 import { MAX_SEATS, uid, type Action } from '../store';
-import { menuColorOf, menuNameOf, textOn } from '../summary';
+import { menuColorOf, menuNameOf } from '../summary';
 import type { Selection, Shape, State, Table } from '../types';
-import { initials, seatLabel, shortName } from './seatText';
+import { seatLabel, seatNames } from './seatText';
 
 interface Props {
   state: State;
@@ -51,6 +51,7 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
 
   const room = useMemo(() => roomFor(state.tables, state.people.length), [state.tables, state.people.length]);
   const people = useMemo(() => new Map(state.people.map((p) => [p.id, p])), [state.people]);
+  const names = useMemo(() => seatNames(state.people), [state.people]);
   const missing = state.people.length - state.tables.reduce((n, t) => n + t.seats, 0);
 
   useLayoutEffect(() => {
@@ -225,12 +226,13 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
                 return (
                   <g key={i} data-seat={key} className={cls} onPointerDown={(e) => onSeatDown(e, t.id, i, pid)}>
                     <circle cx={p.x} cy={p.y} r={SEAT_R} style={person ? { fill: menuColorOf(state, person) } : undefined} vectorEffect="non-scaling-stroke" />
-                    <text className="seat-txt" x={p.x} y={p.y} style={person ? { fill: textOn(menuColorOf(state, person)) } : undefined}>
-                      {person ? initials(person.name) : i + 1}
-                    </text>
-                    {person && (
+                    {person ? (
                       <text className="seat-label" {...label}>
-                        {shortName(person.name)}
+                        {names.get(person.id)}
+                      </text>
+                    ) : (
+                      <text className="seat-txt" x={p.x} y={p.y}>
+                        {i + 1}
                       </text>
                     )}
                     <title>{person ? `${person.name} — ${menuNameOf(state, person)}` : `Posto ${i + 1} libero`}</title>

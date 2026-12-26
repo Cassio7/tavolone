@@ -1,5 +1,5 @@
 import { confirm } from '@ui-sdk/react/alert-dialog';
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu';
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_SEATS, parseSeats, type Action } from '../store';
@@ -7,6 +7,15 @@ import { countMenus, formatVariants, seatMap, summaryText, tableMenuCounts, unse
 import type { Selection, State, Table } from '../types';
 import { DotsIcon } from './DotsIcon';
 import { SeatRow, type SeatOptionGroup } from './SeatRow';
+
+/** Spostamenti dal menu del tavolo: l'alternativa al trascinamento per chi usa solo il clic. */
+const MOVE_STEP = 50;
+const MOVES = [
+  { value: 'left', label: '← A sinistra', dx: -MOVE_STEP, dy: 0 },
+  { value: 'right', label: '→ A destra', dx: MOVE_STEP, dy: 0 },
+  { value: 'up', label: '↑ In alto', dx: 0, dy: -MOVE_STEP },
+  { value: 'down', label: '↓ In basso', dx: 0, dy: MOVE_STEP },
+];
 
 interface Props {
   state: State;
@@ -144,6 +153,18 @@ function TableDetail({ state, dispatch, selection, setSelection, navigate, table
                 Ruota 90°
               </MenuItem>
             )}
+            <MenuSub>
+              <MenuSubTrigger>
+                Sposta <span aria-hidden="true">›</span>
+              </MenuSubTrigger>
+              <MenuSubContent className="menu-popup">
+                {MOVES.map((m) => (
+                  <MenuItem key={m.value} value={m.value} closeOnSelect={false} onSelect={() => dispatch({ type: 'moveTable', id: t.id, x: t.x + m.dx, y: t.y + m.dy })}>
+                    {m.label}
+                  </MenuItem>
+                ))}
+              </MenuSubContent>
+            </MenuSub>
             <MenuItem value="clear" disabled={!seated} onSelect={() => dispatch({ type: 'clearTable', tableId: t.id })}>
               Libera tutte le sedie
             </MenuItem>

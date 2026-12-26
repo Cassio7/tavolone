@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { usePersonDrag } from '../drag';
-import { roomFor, SEAT_R, seatLayout, tableGeometry } from '../geometry';
+import { clampPosition, roomFor, SEAT_R, seatLayout, tableGeometry } from '../geometry';
 import { MAX_SEATS, uid, type Action } from '../store';
 import { menuColorOf, menuNameOf } from '../summary';
 import type { Selection, Shape, State, Table } from '../types';
@@ -23,6 +23,11 @@ interface View {
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean }
   | { kind: 'table'; id: string; ox: number; oy: number; sx: number; sy: number; moved: boolean };
+
+/** Spostamento con le frecce, in cm; con Maiusc va più veloce. */
+const KEY_STEP = 10;
+const KEY_STEP_FAST = 50;
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 4;
@@ -47,6 +52,7 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
   viewRef.current = view;
   const gesture = useRef<Gesture | null>(null);
   const [newSeats, setNewSeats] = useState(8);
+  const [moveStatus, setMoveStatus] = useState('');
   const { drag, startDrag } = usePersonDrag();
 
   const room = useMemo(() => roomFor(state.tables, state.people.length), [state.tables, state.people.length]);
@@ -157,6 +163,33 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
     setSelection(g.kind === 'pan' ? null : { tableId: g.id });
   };
 
+  /** Se il punto è fuori dalla vista, lo porta al centro. */
+  const reveal = (x: number, y: number) =>
+    setView((v) => {
+      const w = size.w / v.scale;
+      const h = size.h / v.scale;
+      if (x >= v.x && x <= v.x + w && y >= v.y && y <= v.y + h) return v;
+      return { ...v, x: x - w / 2, y: y - h / 2 };
+    });
+
+  const onTableKey = (e: KeyboardEvent, t: Table) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setSelection({ tableId: t.id });
+      return;
+    }
+    const arrow = ARROWS[e.key];
+    if (!arrow) return;
+    e.preventDefault();
+    const step = e.shiftKey ? KEY_STEP_FAST : KEY_STEP;
+    const p = clampPosition(t, t.x + arrow[0] * step, t.y + arrow[1] * step);
+    dispatch({ type: 'moveTable', id: t.id, ...p });
+    if (selection?.tableId !== t.id) setSelection({ tableId: t.id });
+    setMoveStatus(`${t.name}: ${fmtMeters(p.x)} m da sinistra, ${fmtMeters(p.y)} m dall’alto`);
+    reveal(p.x, p.y);
+  };
+
   const addTable = (shape: Shape) => {
     const id = uid();
     dispatch({ type: 'addTable', id, shape, seats: newSeats });
@@ -199,7 +232,17 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
           const isSel = selection?.tableId === t.id;
           return (
             <g key={t.id} className={'tbl' + (isSel ? ' sel' : '')}>
-              <g transform={`translate(${t.x} ${t.y}) rotate(${t.rotation})`} className="tbl-body" onPointerDown={(e) => onTableDown(e, t)}>
+              <g
+                transform={`translate(${t.x} ${t.y}) rotate(${t.rotation})`}
+                className="tbl-body"
+                role="button"
+                tabIndex={0}
+                aria-label={`${t.name}, ${seated} di ${t.seats} posti occupati`}
+                aria-describedby="table-keys"
+                onPointerDown={(e) => onTableDown(e, t)}
+                onKeyDown={(e) => onTableKey(e, t)}
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && reveal(t.x, t.y)}
+              >
                 {t.shape === 'round' ? (
                   <circle r={g.width / 2} vectorEffect="non-scaling-stroke" />
                 ) : (
@@ -281,6 +324,13 @@ export function FloorPlan({ state, dispatch, selection, setSelection }: Props) {
         <button onClick={() => zoomAt(1.25, size.w / 2, size.h / 2)} aria-label="Ingrandisci">+</button>
         <button onClick={fit}>Adatta</button>
       </div>
+
+      <p id="table-keys" hidden>
+        Invio per aprirlo, frecce per spostarlo, Maiusc e frecce per spostarlo più velocemente.
+      </p>
+      <p className="sr-only" role="status">
+        {moveStatus}
+      </p>
 
       {/* Sempre presente, altrimenti gli screen reader non annunciano l'avviso quando compare. */}
       <div role="status">

@@ -279,7 +279,11 @@ h3,
   box-shadow: var(--shadow);
   overscroll-behavior: contain;
 }
-.menu-popup [data-slot='menu-item'] {
+.menu-popup [aria-haspopup] {
+  display: flex;
+  justify-content: space-between;
+}
+.menu-popup [role='menuitem'] {
   padding: 8px 10px;
   border-radius: var(--radius);
   cursor: pointer;
@@ -619,6 +623,14 @@ h3,
 .tbl.sel .tbl-body rect {
   stroke: var(--accent);
   stroke-width: 3;
+}
+.tbl-body:focus {
+  outline: none;
+}
+.tbl .tbl-body:focus-visible circle,
+.tbl .tbl-body:focus-visible rect {
+  stroke: var(--text);
+  stroke-width: 4;
 }
 .tbl-name,
 .tbl-count {

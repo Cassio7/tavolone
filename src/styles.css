@@ -304,6 +304,8 @@ h3,
 
 .sidebar,
 .inspector {
+  /* Contiene i testi .sr-only, che altrimenti allungherebbero la pagina oltre lo schermo. */
+  position: relative;
   background: var(--surface);
   overflow: auto;
   min-height: 0;

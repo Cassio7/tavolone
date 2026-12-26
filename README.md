@@ -16,7 +16,7 @@ I dati restano nel browser (localStorage). Dal menu **⋯** in alto a destra, co
 ## Come si usa
 
 1. **Menu**: crea i menu (Sushi, Thai, Thai carne, …); ognuno ha un colore che vedi sulle sedie. Una variante è semplicemente un menu in più.
-2. **Persone**: scrivi il nome, scegli il menu con i pulsanti (o creane uno con **+ Nuovo menu**) e premi Invio: il menu resta selezionato per la persona successiva. Puoi anche incollare un elenco `Nome, Menu` (una per riga, menu facoltativo), o copiare le colonne da un foglio di calcolo; i menu che mancano vengono creati. Clicca un nome nella lista per cambiarne il menu o eliminarlo.
+2. **Persone**: con **+ Aggiungi persone** si apre una finestra con una riga a persona (nome e menu); Invio passa alla riga successiva, **Salva** le inserisce tutte insieme. Il menu di una riga si ripete nella successiva, e **+ Nuovo menu…** ne crea uno al salvataggio. Puoi anche incollare in un campo nome un elenco `Nome, Menu` (una per riga) o le colonne di un foglio di calcolo. Se chiudi con nomi non salvati ti viene chiesta conferma. Clicca un nome nella lista per cambiarne il menu o eliminarlo.
 3. **Tavoli**: scegli quanti posti e aggiungi un tavolo tondo o rettangolare. Trascinalo per spostarlo, oppure cliccalo e usa le frecce (con Maiusc va più veloce) o **⋯ → Sposta**; "Riordina" li mette in fila.
 4. **Sedie**: trascina una persona (⠿) su una sedia. Trascinandola su una sedia occupata le due persone si scambiano; trascinandola sulla lista a sinistra torna "da sistemare".
 5. Clicca un tavolo per cambiarne nome, forma e posti. Clicca una sedia nell'elenco per cercare chi far sedere, o il menu accanto al nome per modificarlo. Rotazione (solo rettangolari), svuotamento ed eliminazione sono nel menu **⋯** del tavolo.

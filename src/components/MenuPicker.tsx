@@ -11,12 +11,10 @@ interface Props {
   dispatch: (a: Action) => void;
   value: string | null;
   onChange: (id: string | null) => void;
-  /** Chiamata dopo una scelta fatta col puntatore o creando un menu, per riportare il focus dove serve. */
-  onPicked?: () => void;
 }
 
 /** Scelta del menu a pulsanti colorati, con la possibilità di crearne uno al volo. */
-export function MenuPicker({ state, dispatch, value, onChange, onPicked }: Props) {
+export function MenuPicker({ state, dispatch, value, onChange }: Props) {
   // null = il campo del nuovo menu è chiuso.
   const [draft, setDraft] = useState<string | null>(null);
   const selected = state.menus.some((m) => m.id === value) ? value! : NONE;
@@ -30,7 +28,6 @@ export function MenuPicker({ state, dispatch, value, onChange, onPicked }: Props
       onChange(id);
     }
     setDraft(null);
-    onPicked?.();
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -46,8 +43,7 @@ export function MenuPicker({ state, dispatch, value, onChange, onPicked }: Props
     <div className="menu-picker">
       <SegmentedControl<string> className="menu-options" aria-label="Menu" value={selected} onValueChange={(v) => v && onChange(v === NONE ? null : v)}>
         {[...state.menus, { id: NONE, name: 'Nessuno', color: NO_MENU_COLOR }].map((m) => (
-          // detail è 0 quando il "clic" arriva dalla tastiera: lì il focus resta sulle scelte.
-          <SegmentedControlItem key={m.id} value={m.id} onClick={(e) => e.detail > 0 && onPicked?.()}>
+          <SegmentedControlItem key={m.id} value={m.id}>
             <span className="dot" style={{ background: m.color }} />
             {m.name || 'Senza nome'}
           </SegmentedControlItem>

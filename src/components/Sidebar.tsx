@@ -3,10 +3,10 @@ import { Popover, PopoverTrigger } from '@ui-sdk/react/popover';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePersonDrag } from '../drag';
-import { parsePeopleList, type Action } from '../store';
+import type { Action } from '../store';
 import { menuColorOf, menuNameOf, NO_MENU_COLOR, seatMap } from '../summary';
 import type { Person, SeatRef, State } from '../types';
-import { MenuPicker } from './MenuPicker';
+import { AddPeopleDialog } from './AddPeopleDialog';
 import { PersonCard } from './PersonCard';
 
 interface Props {
@@ -39,12 +39,9 @@ export function Sidebar({ state, dispatch, onLocate }: Props) {
 }
 
 function PeopleTab({ state, dispatch, onLocate }: Props) {
-  const [name, setName] = useState('');
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [bulk, setBulk] = useState('');
+  const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
   const { drag } = usePersonDrag();
 
   const seats = useMemo(() => seatMap(state), [state]);
@@ -62,68 +59,14 @@ function PeopleTab({ state, dispatch, onLocate }: Props) {
       return (tableIndex.get(sa.tableId)?.i ?? 0) - (tableIndex.get(sb.tableId)?.i ?? 0) || sa.seat - sb.seat;
     });
 
-  const addOne = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    // Il menu scelto resta selezionato: chi ordina lo stesso si aggiunge con nome e Invio.
-    dispatch({ type: 'addPeople', people: [{ name, menuId: state.menus.some((m) => m.id === menuId) ? menuId : null }] });
-    setName('');
-    nameRef.current?.focus();
-  };
-
-  const parsed = useMemo(() => parsePeopleList(bulk), [bulk]);
-  const addBulk = () => {
-    const people = parsed;
-    if (!people.length) return;
-    dispatch({ type: 'addPeople', people });
-    setBulk('');
-  };
-
   const dropActive = drag && seats.has(drag.personId);
 
   return (
     <div className={'people-tab' + (dropActive ? ' drop-ready' : '') + (drag?.over === 'unassign' ? ' drop-over' : '')} data-drop="unassign">
-      <form className="add-person" onSubmit={addOne}>
-        <div className="add-row">
-          <input ref={nameRef} name="new-person" autoComplete="off" placeholder="Nome…" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome nuova persona" />
-          <button className="btn primary" type="submit" disabled={!name.trim()}>
-            Aggiungi
-          </button>
-        </div>
-        <MenuPicker state={state} dispatch={dispatch} value={menuId} onChange={setMenuId} onPicked={() => nameRef.current?.focus()} />
-      </form>
-
-      <details className="bulk">
-        <summary>Incolla un elenco</summary>
-        <textarea
-          rows={6}
-          name="people-list"
-          autoComplete="off"
-          value={bulk}
-          onChange={(e) => setBulk(e.target.value)}
-          aria-label="Elenco di persone"
-          aria-describedby="bulk-help"
-          placeholder={'Fabio, Sushi\nGiulia, Thai carne\nMarco'}
-        />
-        {parsed.length > 0 && (
-          <div className="bulk-preview">
-            <ul>
-              {parsed.slice(0, 3).map((p, i) => (
-                <li key={i}>
-                  <b>{p.name}</b> → {p.menuName || <i>nessun menu</i>}
-                </li>
-              ))}
-              {parsed.length > 3 && <li>{parsed.length === 4 ? 'e un’altra' : `e altre ${parsed.length - 3}`}</li>}
-            </ul>
-          </div>
-        )}
-        <button className="btn primary" onClick={addBulk} disabled={!parsed.length}>
-          Aggiungi {parsed.length || ''} {parsed.length === 1 ? 'persona' : 'persone'}
-        </button>
-        <p className="hint" id="bulk-help">
-          Una persona per riga: nome, menu. Puoi anche incollare le colonne di un foglio di calcolo.
-        </p>
-      </details>
+      <button className="btn primary add-people" onClick={() => setAdding(true)}>
+        + Aggiungi persone
+      </button>
+      <AddPeopleDialog state={state} dispatch={dispatch} open={adding} onClose={() => setAdding(false)} />
 
       {state.people.length > 8 && (
         <input className="search" type="search" name="search" autoComplete="off" aria-label="Cerca una persona" placeholder="Cerca…" value={query} onChange={(e) => setQuery(e.target.value)} />

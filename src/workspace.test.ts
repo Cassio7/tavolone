@@ -60,3 +60,34 @@ describe('eventi', () => {
     expect(importEvent(JSON.stringify(anna), 'tavoli-2026.json').name).toBe('tavoli-2026');
   });
 });
+
+describe('schede aperte insieme', () => {
+  const sync = (w: Workspace, from: Workspace) => workspaceReducer(w, { type: 'sync', saved: serializeWorkspace(from) });
+  const start = () => workspaceReducer(add(parseWorkspace(null, null), 'Anna'), { type: 'newEvent', id: 'b' });
+
+  it('prende il lavoro dell’altra scheda senza cambiare l’evento aperto', () => {
+    const a = start();
+    const first = a.events[0].id;
+    const b = workspaceReducer(parseWorkspace(serializeWorkspace(a), null), { type: 'switchEvent', id: first });
+    const merged = sync(b, add(a, 'Bruno'));
+    expect(merged.currentId).toBe(first);
+    expect(merged.events[1].history.present.people.map((p) => p.name)).toEqual(['Bruno']);
+    expect(merged.synced).toBe(true);
+    expect(add(merged, 'Carla').synced).toBeUndefined();
+  });
+
+  it('non cambia niente, annulla compreso, se gli eventi sono uguali', () => {
+    let a = start();
+    const t = 't';
+    a = workspaceReducer(a, { type: 'addTable', id: t, shape: 'rect', seats: 4 });
+    expect(sync(a, a)).toBe(a);
+    expect(workspaceReducer(a, { type: 'sync', saved: null })).toBe(a);
+    const renamed = sync(a, workspaceReducer(a, { type: 'renameEvent', name: 'Natale' }));
+    expect(currentEvent(renamed).history.past).toHaveLength(1);
+  });
+
+  it('se l’evento aperto è stato eliminato passa a un altro', () => {
+    const a = start();
+    expect(sync(a, workspaceReducer(a, { type: 'removeEvent' })).currentId).toBe(a.events[0].id);
+  });
+});

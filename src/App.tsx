@@ -13,7 +13,7 @@ import { sampleState } from './sample';
 import { emptyState, uid, type Action } from './store';
 import { seatingCsv } from './summary';
 import type { Selection } from './types';
-import { currentEvent, exportEvent, importEvent, loadWorkspace, saveWorkspace, workspaceReducer } from './workspace';
+import { currentEvent, exportEvent, importEvent, loadWorkspace, readWorkspace, saveWorkspace, STORAGE_KEY, workspaceReducer } from './workspace';
 
 export default function App() {
   const [workspace, dispatchWorkspace] = useReducer(workspaceReducer, undefined, loadWorkspace);
@@ -25,9 +25,23 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => saveWorkspace(workspace), 250);
-    return () => clearTimeout(t);
+    // Subito: un salvataggio in ritardo potrebbe coprire quello di un'altra scheda.
+    // Ciò che arriva da un'altra scheda non si riscrive, o le due si rimbalzerebbero dati vecchi.
+    if (!workspace.synced) saveWorkspace(workspace);
   }, [workspace]);
+
+  useEffect(() => {
+    const sync = () => dispatchWorkspace({ type: 'sync', saved: readWorkspace() });
+    const onStorage = (e: StorageEvent) => e.key === STORAGE_KEY && sync();
+    // Una pagina ripresa con "indietro" non ha ricevuto i cambiamenti nel frattempo.
+    const onPageShow = (e: PageTransitionEvent) => e.persisted && sync();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, []);
 
   // Passando a un altro evento non resta niente di selezionato (una copia ha gli stessi tavoli).
   useEffect(() => setSelection(null), [event.id]);

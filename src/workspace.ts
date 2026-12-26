@@ -11,6 +11,8 @@ export interface EventEntry {
 export interface Workspace {
   events: EventEntry[];
   currentId: string;
+  /** L'ultimo cambiamento arriva da un'altra scheda, che l'ha già salvato. */
+  synced?: boolean;
 }
 
 export type WorkspaceAction =
@@ -19,7 +21,8 @@ export type WorkspaceAction =
   | { type: 'duplicateEvent'; id: string }
   | { type: 'renameEvent'; name: string }
   | { type: 'switchEvent'; id: string }
-  | { type: 'removeEvent' };
+  | { type: 'removeEvent' }
+  | { type: 'sync'; saved: string | null };
 
 const FIRST_NAME = 'La mia cena';
 const entry = (id: string, name: string, state: State): EventEntry => ({ id, name, history: initHistory(state) });
@@ -35,6 +38,33 @@ function nextEventName(events: EventEntry[]): string {
 }
 
 export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
+  if (a.type === 'sync') return sync(w, a.saved);
+  const next = apply(w, a);
+  return next === w ? w : { events: next.events, currentId: next.currentId };
+}
+
+/**
+ * Prende gli eventi salvati da un'altra scheda; ognuna resta sull'evento che ha aperto.
+ * Degli eventi cambiati si perde l'annulla: riporterebbe indietro il lavoro dell'altra scheda.
+ */
+function sync(w: Workspace, saved: string | null): Workspace {
+  const data = readJson(saved);
+  if (!isObj(data) || !Array.isArray(data.events) || !data.events.length) return w;
+  const mine = new Map(w.events.map((e) => [e.id, e]));
+  const events = parseWorkspace(saved, null).events.map((theirs) => {
+    const old = mine.get(theirs.id);
+    if (!old || !sameState(old.history.present, theirs.history.present)) return theirs;
+    return old.name === theirs.name ? old : { ...old, name: theirs.name };
+  });
+  if (events.length === w.events.length && events.every((e, i) => e === w.events[i])) return w;
+  const currentId = events.some((e) => e.id === w.currentId) ? w.currentId : events[0].id;
+  return { events, currentId, synced: true };
+}
+
+// normalize mette le chiavi sempre nello stesso ordine.
+const sameState = (a: State, b: State) => JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+
+function apply(w: Workspace, a: Exclude<WorkspaceAction, { type: 'sync' }>): Workspace {
   const current = currentEvent(w);
   const replaceCurrent = (next: EventEntry): Workspace => ({ events: w.events.map((e) => (e === current ? next : e)), currentId: next.id });
 
@@ -66,7 +96,7 @@ export function workspaceReducer(w: Workspace, a: WorkspaceAction): Workspace {
 
 // ---------- Salvataggio ----------
 
-const KEY = 'tavolone:v2';
+export const STORAGE_KEY = 'tavolone:v2';
 /** Salvataggio di quando c'era un evento solo: resta dov'è, come copia di sicurezza. */
 const OLD_KEY = 'tavolone:v1';
 
@@ -93,9 +123,17 @@ export function parseWorkspace(saved: string | null, old: string | null): Worksp
 export const serializeWorkspace = ({ events, currentId }: Workspace) =>
   JSON.stringify({ currentId, events: events.map((e) => ({ id: e.id, name: e.name, state: e.history.present })) });
 
+export function readWorkspace(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function loadWorkspace(): Workspace {
   try {
-    return parseWorkspace(localStorage.getItem(KEY), localStorage.getItem(OLD_KEY));
+    return parseWorkspace(localStorage.getItem(STORAGE_KEY), localStorage.getItem(OLD_KEY));
   } catch {
     return parseWorkspace(null, null);
   }
@@ -103,7 +141,7 @@ export function loadWorkspace(): Workspace {
 
 export function saveWorkspace(w: Workspace) {
   try {
-    localStorage.setItem(KEY, serializeWorkspace(w));
+    localStorage.setItem(STORAGE_KEY, serializeWorkspace(w));
   } catch {
     // spazio pieno o storage bloccato: pazienza, si può sempre esportare
   }
